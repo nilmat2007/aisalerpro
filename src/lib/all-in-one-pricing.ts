@@ -249,7 +249,7 @@ export const DEFAULT_SHOWCASE_TOOLS: any[] = [
     icon: '🎭',
     poster_url: '/images/poster-puppap-drama.jpg',
     logo_url: '/images/poster-puppap-drama.jpg',
-    price: '599 บาท',
+    price: '699 บาท',
     is_active: true,
     is_coming_soon: false,
     sort_order: 2,
@@ -364,7 +364,7 @@ export function getAllInOnePricing(
       ? packagePriceOverride
       : packageToolPrice > 0
         ? packageToolPrice
-        : 799;
+        : 999;
 
   const eligibleRaw = sourceList.filter(
     (t) => t && !isAllInOnePackageRow(t) && isToolEligibleForAllInOne(t)

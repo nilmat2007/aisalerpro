@@ -93,21 +93,21 @@ describe('All-in-One ฿799 HTML Visual Layer & Global Floating Promo Suite', ()
   });
 
   describe('2. getAllInOnePricing() Dynamic Math, DB Package Price & Empty Guard', () => {
-    it('computes exact standalone sum (฿5,745), packagePrice (฿799), savings (฿4,946 / 86%), unitCostAvg (฿50), and courseBonusToolsValue (฿598)', () => {
+    it('computes exact standalone sum (฿5,845), packagePrice (฿999), savings (฿4,846 / 83%), unitCostAvg (฿62), and courseBonusToolsValue (฿598)', () => {
       const p = getAllInOnePricing();
       expect(p.isEmpty).toBe(false);
       expect(p.itemCount).toBe(16);
       expect(p.toolOnlyCount).toBe(15);
-      expect(p.packagePrice).toBe(799);
-      expect(p.packagePriceFormatted).toBe('799');
+      expect(p.packagePrice).toBe(999);
+      expect(p.packagePriceFormatted).toBe('999');
 
-      // 159 + 699 + 299 + 299 + 299 + 499 + 0 + 299 + 299 + 599 + 399 + 399 + 399 + 399 + 299 + 399 = 5745
-      expect(p.totalSeparateValue).toBe(5745);
-      expect(p.totalSeparateFormatted).toBe('5,745');
-      expect(p.savingsAmount).toBe(5745 - 799); // 4946
-      expect(p.savingsFormatted).toBe('4,946');
-      expect(p.discountPercent).toBe(Math.round((4946 / 5745) * 100)); // 86
-      expect(p.unitCostAvg).toBe(Math.round(799 / 16)); // 50
+      // 159 + 699 + 299 + 299 + 299 + 499 + 0 + 299 + 299 + 699 + 399 + 399 + 399 + 399 + 299 + 399 = 5845
+      expect(p.totalSeparateValue).toBe(5845);
+      expect(p.totalSeparateFormatted).toBe('5,845');
+      expect(p.savingsAmount).toBe(5845 - 999); // 4846
+      expect(p.savingsFormatted).toBe('4,846');
+      expect(p.discountPercent).toBe(Math.round((4846 / 5845) * 100)); // 83
+      expect(p.unitCostAvg).toBe(Math.round(999 / 16)); // 62
       expect(p.coursePrice).toBe(159);
       expect(p.courseBonusToolsValue).toBe(598);
       expect(p.courseBonusToolsFormatted).toBe('598');
@@ -134,7 +134,7 @@ describe('All-in-One ฿799 HTML Visual Layer & Global Floating Promo Suite', ()
       const p = getAllInOnePricing(toolsWith1299Package, 'puppap-fashion-studio');
       expect(p.packagePrice).toBe(1299);
       expect(p.packagePriceFormatted).toBe('1,299');
-      expect(p.savingsAmount).toBe(5745 - 1299); // 4446
+      expect(p.savingsAmount).toBe(5845 - 1299); // 4546
       expect(p.upgradeDiffAmount).toBe(1299 - 299); // 1000
 
       // Defense-in-depth: even if slug was corrupted to "-799-ai-", it recognizes the package row and filters it out of items
@@ -188,8 +188,8 @@ describe('All-in-One ฿799 HTML Visual Layer & Global Floating Promo Suite', ()
       const p = getAllInOnePricing(toolsWith17thAndExcluded, 'puppap-enterprise-only');
       expect(p.itemCount).toBe(17);
       expect(p.toolOnlyCount).toBe(16);
-      expect(p.totalSeparateValue).toBe(5745 + 399); // 6144
-      expect(p.savingsAmount).toBe(6144 - 799); // 5345
+      expect(p.totalSeparateValue).toBe(5845 + 399); // 6244
+      expect(p.savingsAmount).toBe(6244 - 999); // 5245
       // Excluded tool must not be marked eligible
       expect(p.isCurrentToolEligible).toBe(false);
       expect(p.currentItem).toBeNull();
@@ -229,10 +229,10 @@ describe('All-in-One ฿799 HTML Visual Layer & Global Floating Promo Suite', ()
       },
     ];
 
-    it('Case 1: price = 159 (course), pkg = 799 (diff = 640) -> shouldUseDiffFraming = false (below 250 floor)', () => {
+    it('Case 1: price = 159 (course), pkg = 999 (diff = 840) -> shouldUseDiffFraming = false (below 250 floor)', () => {
       const p = getAllInOnePricing(DEFAULT_SHOWCASE_TOOLS, 'tiktok-ai-affiliate');
       expect(p.currentItem?.standalonePrice).toBe(159);
-      expect(p.upgradeDiffAmount).toBe(640);
+      expect(p.upgradeDiffAmount).toBe(840);
       expect(p.shouldUseDiffFraming).toBe(false);
     });
 
@@ -260,19 +260,19 @@ describe('All-in-One ฿799 HTML Visual Layer & Global Floating Promo Suite', ()
       expect(p.shouldUseDiffFraming).toBe(false);
     });
 
-    it('Case 6: price = 299 (diff = 500 at pkg 799) and price = 699 (diff = 100 at pkg 799) -> shouldUseDiffFraming = true', () => {
+    it('Case 6: price = 299 (diff = 700 at pkg 999) and price = 699 (diff = 300 at pkg 999) -> shouldUseDiffFraming = true', () => {
       const p299 = getAllInOnePricing(DEFAULT_SHOWCASE_TOOLS, 'puppap-fashion-studio');
-      expect(p299.upgradeDiffAmount).toBe(500);
+      expect(p299.upgradeDiffAmount).toBe(700);
       expect(p299.shouldUseDiffFraming).toBe(true);
 
       const p699 = getAllInOnePricing(DEFAULT_SHOWCASE_TOOLS, 'ugc-batch');
-      expect(p699.upgradeDiffAmount).toBe(100);
+      expect(p699.upgradeDiffAmount).toBe(300);
       expect(p699.shouldUseDiffFraming).toBe(true);
     });
 
-    it('Case 7: price = 0 (free tool, diff = 799) -> shouldUseDiffFraming = false', () => {
+    it('Case 7: price = 0 (free tool, diff = 999) -> shouldUseDiffFraming = false', () => {
       const pFree = getAllInOnePricing(DEFAULT_SHOWCASE_TOOLS, 'pup-pap-banana-ai-studio');
-      expect(pFree.upgradeDiffAmount).toBe(799);
+      expect(pFree.upgradeDiffAmount).toBe(999);
       expect(pFree.shouldUseDiffFraming).toBe(false);
     });
   });

@@ -680,7 +680,7 @@ const STUDIO_TABS: Array<{
     tabLabel: 'ละครสั้น & ซีรีส์ AI',
     countBadge: '8 แนวไวรัล',
     toolName: 'PUP PAP DRAMA',
-    toolPrice: '599',
+    toolPrice: '699',
   },
   {
     slug: 'ugc-batch',
@@ -770,7 +770,7 @@ const SHOWCASE_META: Record<
     ctaHeadline:
       '✨ สร้างละครสั้น AI ภาพสวย ล็อกหน้าเป๊ะ + พากย์ไทยครบทั้ง 8 แนวได้ด้วยตัวเอง!',
     toolName: 'PUP PAP DRAMA',
-    defaultPrice: '599',
+    defaultPrice: '699',
     items: DRAMA_SHOWCASE_ITEMS,
   },
   'puppap-talking-3d': {
@@ -1436,7 +1436,7 @@ export default function DramaOutputShowcase({
                     {meta.ctaHeadline}
                   </div>
                   <div className="text-[11px] text-stone-300">
-                    ปลดล็อกครั้งเดียวใช้งานได้ตลอดชีพ หรือเลือกแพ็กเหมาๆ 799 ได้ครบทุกโปรแกรมในเว็บ
+                    ปลดล็อกครั้งเดียวใช้งานได้ตลอดชีพ หรือเลือกแพ็กเหมาๆ 999 ได้ครบทุกโปรแกรมในเว็บ
                   </div>
                 </div>
 
@@ -1453,7 +1453,7 @@ export default function DramaOutputShowcase({
                         href="/checkout/puppap-all-in-one"
                         className="puppap-gold-cta-animated px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-center whitespace-nowrap shadow-lg"
                       >
-                        👑 เหมาครบทุกตัว ฿799 →
+                        👑 เหมาครบทุกตัว ฿999 →
                       </Link>
                     </>
                   ) : (
