@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -18,7 +18,13 @@ import {
 } from '@/lib/promptpay';
 import { getPriceInfo } from '@/lib/price-utils';
 import { getToolFlowLink } from '@/lib/sanitize-tool';
-import { captureUtmContent, fbInitiateCheckout, fbPurchase } from '@/lib/meta-pixel';
+import {
+  captureUtmContent,
+  fbInitiateCheckout,
+  fbPurchase,
+  trackFunnelEvent,
+} from '@/lib/meta-pixel';
+import { detectInAppBrowser, type InAppDetection } from '@/lib/in-app-browser';
 
 // Multi-zone & high-contrast QR code scanner for Thai Bank Mini-QR codes on slips
 function decodeSlipQrCode(img: HTMLImageElement): string | null {
@@ -154,12 +160,14 @@ export default function CheckoutClient({
   tool,
   userEmail,
   userId,
+  isGuest = false,
   alreadyOwned = false,
   initialOrder = null,
 }: {
   tool: any;
   userEmail: string;
   userId: string;
+  isGuest?: boolean;
   alreadyOwned?: boolean;
   initialOrder?: any;
 }) {
@@ -170,7 +178,15 @@ export default function CheckoutClient({
   const [isUploading, setIsUploading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const [qrServerFailed, setQrServerFailed] = useState(false);
   const [downloadingQr, setDownloadingQr] = useState(false);
+  const [returnedForSlip, setReturnedForSlip] = useState(false);
+  const [inApp, setInApp] = useState<InAppDetection>({
+    isInApp: false,
+    app: null,
+    os: 'other',
+  });
+  const slipSectionRef = useRef<HTMLDivElement | null>(null);
   const [orderStatus, setOrderStatus] = useState<'idle' | 'pending' | 'approved' | 'rejected'>(
     initialOrder?.status === 'pending'
       ? 'pending'
@@ -210,7 +226,13 @@ export default function CheckoutClient({
   const priceInfo = getPriceInfo(tool.price, tool.features);
 
   useEffect(() => {
+    setInApp(detectInAppBrowser(navigator.userAgent));
     captureUtmContent();
+    if (isGuest) {
+      trackFunnelEvent('checkout_guest_view', {
+        utm_content: `guest_${tool?.slug || 'checkout'}`,
+      });
+    }
     if (!alreadyOwned && initialOrder?.status !== 'approved') {
       fbInitiateCheckout({
         contentName: tool?.slug || 'tiktok-ai-affiliate',
@@ -219,7 +241,22 @@ export default function CheckoutClient({
         currency: 'THB',
       });
     }
-  }, [alreadyOwned, initialOrder?.status, numericPrice, tool?.slug]);
+  }, [alreadyOwned, initialOrder?.status, isGuest, numericPrice, tool?.slug]);
+
+  useEffect(() => {
+    if (isGuest || alreadyOwned || hasInitialPending) return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('slip') === '1') {
+        setReturnedForSlip(true);
+        setTimeout(() => {
+          slipSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 250);
+      }
+    } catch {
+      // ignore
+    }
+  }, [isGuest, alreadyOwned, hasInitialPending]);
 
   const checkOrderStatusNow = React.useCallback(async () => {
     if (!tool?.id) return false;
@@ -415,6 +452,10 @@ export default function CheckoutClient({
   };
 
   const handleUpload = async () => {
+    if (isGuest || !userId) {
+      router.push(`/login?next=${encodeURIComponent(`/checkout/${tool.slug}?slip=1`)}`);
+      return;
+    }
     if (!file) return;
     setIsUploading(true);
     try {
@@ -578,54 +619,67 @@ export default function CheckoutClient({
         </div>
 
         {/* Returning Customer Helper Notice */}
-        <div className="mb-6 p-4 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed">
-            <strong className="text-amber-800 dark:text-amber-300">💡 เคยซื้อรายการนี้ไปแล้วใช่ไหมครับ?</strong>
-            <p className="text-[var(--text-secondary)] mt-0.5">
-              หากคุณมีรหัสผ่านเดิม หรือ License Key อยู่แล้ว ไม่ต้องโอนเงินซ้ำ กดปุ่มด้านขวาเพื่อกรอกรหัสปลดล็อกได้เลยครับ (ขณะนี้ล็อกอินด้วย: <strong>{userEmail}</strong>)
-            </p>
+        {isGuest ? (
+          <div className="mb-6 p-4 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed">
+              <strong className="text-amber-800 dark:text-amber-300">💡 เคยซื้อรายการนี้ไปแล้วใช่ไหมครับ?</strong>
+              <p className="text-[var(--text-secondary)] mt-0.5">
+                กรุณาล็อกอินด้วย Gmail เพื่อเช็กสิทธิ์เดิมของคุณก่อน (ไม่ต้องโอนเงินซ้ำครับ)
+              </p>
+            </div>
+            <Link
+              href={`/login?next=${encodeURIComponent(`/checkout/${tool.slug}`)}`}
+              className="puppap-btn-secondary px-3.5 py-2 text-xs font-bold shrink-0 self-end sm:self-center"
+            >
+              🔐 ล็อกอินเช็กสิทธิ์เดิม
+            </Link>
           </div>
-          <Link
-            href={isCourse ? '/#unlock-box' : `/tool/${tool.slug}`}
-            className="puppap-btn-secondary px-3.5 py-2 text-xs font-bold shrink-0 self-end sm:self-center"
-          >
-            🔑 ไปหน้ากรอกรหัสปลดล็อก
-          </Link>
-        </div>
+        ) : (
+          <div className="mb-6 p-4 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed">
+              <strong className="text-amber-800 dark:text-amber-300">💡 เคยซื้อรายการนี้ไปแล้วใช่ไหมครับ?</strong>
+              <p className="text-[var(--text-secondary)] mt-0.5">
+                หากคุณมีรหัสผ่านเดิม หรือ License Key อยู่แล้ว ไม่ต้องโอนเงินซ้ำ กดปุ่มด้านขวาเพื่อกรอกรหัสปลดล็อกได้เลยครับ (ขณะนี้ล็อกอินด้วย: <strong>{userEmail}</strong>)
+              </p>
+            </div>
+            <Link
+              href={isCourse ? '/#unlock-box' : `/tool/${tool.slug}`}
+              className="puppap-btn-secondary px-3.5 py-2 text-xs font-bold shrink-0 self-end sm:self-center"
+            >
+              🔑 ไปหน้ากรอกรหัสปลดล็อก
+            </Link>
+          </div>
+        )}
 
-        {/* Progress Steps */}
+        {/* Progress Steps (Clean 2-Step QR-First Flow) */}
         <div className="flex justify-center mb-8">
           <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm font-bold">
-            <button
-              onClick={() => setStep(1)}
-              className={`flex items-center justify-center w-8 h-8 rounded-full border transition-all ${
-                step >= 1
-                  ? 'bg-[var(--accent)] text-white border-[var(--border)] shadow-xs'
-                  : 'bg-[var(--bg-secondary-btn)] text-[var(--text-muted)] border-[var(--border-light)]'
-              }`}
-            >
-              1
-            </button>
-            <div className={`h-1 w-8 sm:w-12 rounded-full ${step >= 2 ? 'bg-[var(--accent)]' : 'bg-[var(--border-light)]'}`}></div>
-            <button
-              onClick={() => setStep(2)}
-              className={`flex items-center justify-center w-8 h-8 rounded-full border transition-all ${
-                step >= 2
-                  ? 'bg-[var(--accent)] text-white border-[var(--border)] shadow-xs'
-                  : 'bg-[var(--bg-secondary-btn)] text-[var(--text-muted)] border-[var(--border-light)]'
-              }`}
-            >
-              2
-            </button>
-            <div className={`h-1 w-8 sm:w-12 rounded-full ${step >= 3 ? 'bg-[var(--accent)]' : 'bg-[var(--border-light)]'}`}></div>
-            <div
-              className={`flex items-center justify-center w-8 h-8 rounded-full border transition-all ${
-                step >= 3
-                  ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
-                  : 'bg-[var(--bg-secondary-btn)] text-[var(--text-muted)] border-[var(--border-light)]'
-              }`}
-            >
-              3
+            <div className="flex items-center gap-2">
+              <span
+                className={`flex items-center justify-center w-8 h-8 rounded-full border transition-all ${
+                  step >= 2
+                    ? 'bg-[var(--accent)] text-white border-[var(--border)] shadow-xs'
+                    : 'bg-[var(--bg-secondary-btn)] text-[var(--text-muted)] border-[var(--border-light)]'
+                }`}
+              >
+                1
+              </span>
+              <span className="text-[var(--text-primary)]">สแกนจ่าย & แนบสลิป</span>
+            </div>
+            <div className={`h-1 w-8 sm:w-12 rounded-full ${step >= 3 ? 'bg-emerald-500' : 'bg-[var(--border-light)]'}`}></div>
+            <div className="flex items-center gap-2">
+              <span
+                className={`flex items-center justify-center w-8 h-8 rounded-full border transition-all ${
+                  step >= 3
+                    ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                    : 'bg-[var(--bg-secondary-btn)] text-[var(--text-muted)] border-[var(--border-light)]'
+                }`}
+              >
+                2
+              </span>
+              <span className={step >= 3 ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--text-muted)]'}>
+                AI ตรวจสลิป & เปิดสิทธิ์
+              </span>
             </div>
           </div>
         </div>
@@ -753,16 +807,15 @@ export default function CheckoutClient({
             <div className="space-y-6">
               <div className="flex items-center justify-between border-b border-[var(--border-light)] pb-4">
                 <h2 className="text-xl sm:text-2xl font-black text-[var(--text-primary)] flex items-center gap-2">
-                  <button
-                    onClick={() => setStep(1)}
-                    className="text-[var(--text-muted)] hover:text-[var(--accent)] text-lg px-1 transition-colors"
-                    title="กลับไปหน้าสรุปคำสั่งซื้อ"
-                  >
-                    ←
-                  </button>
-                  <span>ชำระเงิน</span>
+                  <span>ชำระเงินด้วยพร้อมเพย์ QR</span>
                 </h2>
-                <span className="text-xs text-[var(--text-muted)]">ขั้นตอน 2 จาก 3</span>
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="text-xs font-bold text-[var(--accent)] hover:underline"
+                >
+                  ดูรายละเอียดสินค้า
+                </button>
               </div>
 
               {/* Compact Order Summary Strip with Click-to-Zoom Poster */}
@@ -858,9 +911,16 @@ export default function CheckoutClient({
                     </span>
                   </div>
 
-                  {/* QR Code Image Container */}
+                  {/* QR Code Image Container (Server PNG for reliable long-press Save in Messenger/LINE/Safari) */}
                   <div className="p-4 sm:p-5 flex flex-col items-center bg-white">
-                    {qrDataUrl ? (
+                    {!qrServerFailed ? (
+                      <img
+                        src={`/api/checkout/qr/${encodeURIComponent(tool.slug)}`}
+                        alt={`PromptPay QR ${displayPrice} THB`}
+                        onError={() => setQrServerFailed(true)}
+                        className="w-52 h-52 sm:w-56 sm:h-56 object-contain"
+                      />
+                    ) : qrDataUrl ? (
                       <img
                         src={qrDataUrl}
                         alt={`PromptPay QR ${displayPrice} THB`}
@@ -885,6 +945,13 @@ export default function CheckoutClient({
                     </div>
                   </div>
                 </div>
+
+                {inApp.isInApp && (
+                  <div className="max-w-md mx-auto px-3.5 py-2 rounded-xl bg-sky-500/15 border border-sky-500/35 text-xs text-[var(--text-primary)] leading-relaxed">
+                    📱 <strong>ทิปสำหรับมือถือในแอปแชท:</strong> แตะค้างที่รูป QR ด้านบนแล้วเลือก{' '}
+                    <strong>&quot;บันทึกรูปภาพ&quot;</strong> (หรือแคปหน้าจอ) จากนั้นเปิดแอปธนาคารสแกนจากคลังรูปได้เลยครับ
+                  </div>
+                )}
 
                 {/* Locked Amount Highlight Banner */}
                 <div className="pt-1 flex flex-col items-center gap-1.5">
@@ -944,63 +1011,116 @@ export default function CheckoutClient({
                 </div>
               </div>
 
-              {/* Slip Upload Area */}
-              <div className="space-y-2">
-                <label className="block text-sm sm:text-base font-bold text-[var(--text-primary)]">
-                  📤 อัปโหลดสลิปโอนเงิน
-                </label>
-
-                <div className="relative border-2 border-dashed border-[var(--border)] hover:border-[var(--accent)] bg-[var(--bg-deep)] rounded-2xl p-6 sm:p-8 text-center transition-all cursor-pointer group">
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handleFileChange}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                  />
-
-                  {preview ? (
-                    <div className="flex flex-col items-center gap-2">
-                      <div className="max-h-56 rounded-xl overflow-hidden border border-[var(--border)] shadow-md bg-white">
-                        <img src={preview} alt="Slip preview" className="max-h-56 object-contain" />
+              {/* Slip Upload Area (Guest CTA -> Gmail Login | Logged-In -> Direct Upload) */}
+              <div ref={slipSectionRef} id="slip-upload-section" className="space-y-3">
+                {isGuest ? (
+                  <div className="rounded-2xl border-2 border-emerald-500/50 bg-emerald-500/10 p-5 sm:p-6 space-y-4 text-center">
+                    <div className="space-y-1.5">
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-black">
+                        <span>📤</span>
+                        <span>ขั้นตอนถัดไปหลังโอนเงิน</span>
                       </div>
-                      <span className="text-xs sm:text-sm font-bold text-[var(--accent)] hover:underline pt-2">
-                        🔄 คลิกเพื่อเปลี่ยนรูปสลิป
-                      </span>
+                      <h3 className="text-lg sm:text-xl font-black text-[var(--text-primary)]">
+                        โอนเงินแล้ว? กดแนบสลิปเพื่อเปิดสิทธิ์ทันที
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto">
+                        เมื่อกดปุ่มด้านล่าง ระบบจะให้ <strong className="text-[var(--text-primary)]">เข้าสู่ระบบด้วย Gmail</strong> เพื่อผูกสิทธิ์{' '}
+                        <strong className="text-[var(--text-primary)]">{tool.name}</strong> เข้ากับบัญชีของคุณทันทีหลังตรวจสลิป{' '}
+                        <span className="text-emerald-700 dark:text-emerald-300 font-bold">
+                          (พอล็อกอินเสร็จจะเด้งกลับมาหน้าแนบสลิปของเครื่องมือนี้ทันที ไม่ต้องเลือกใหม่ครับ)
+                        </span>
+                      </p>
                     </div>
-                  ) : (
-                    <div className="flex flex-col items-center gap-2 text-[var(--text-secondary)]">
-                      <span className="text-4xl group-hover:scale-110 transition-transform">📸</span>
-                      <span className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
-                        คลิกเพื่อเลือกไฟล์ หรือ ลากสลิปมาวางที่นี่
-                      </span>
-                      <span className="text-xs text-[var(--text-muted)]">
-                        รองรับไฟล์รูปภาพ JPG, PNG, WEBP (ไม่เกิน 10MB)
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
 
-              {/* Submit Button */}
-              <button
-                onClick={handleUpload}
-                disabled={!file || isUploading}
-                className="puppap-btn-primary w-full py-4 text-base font-bold shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isUploading ? (
-                  <>
-                    <span className="animate-spin text-xl">↻</span>
-                    <span>🤖 AI กำลังตรวจสอบสลิปและเปิดสิทธิ์อัตโนมัติ (3–5 วินาที)...</span>
-                  </>
-                ) : !file ? (
-                  <span>⚠️ กรุณาแนบสลิปก่อนกดยืนยัน</span>
+                    <Link
+                      href={`/login?next=${encodeURIComponent(`/checkout/${tool.slug}?slip=1`)}`}
+                      onClick={() =>
+                        trackFunnelEvent('checkout_slip_login_click', {
+                          utm_content: `slip_login_${tool.slug}`,
+                        })
+                      }
+                      className="puppap-btn-primary puppap-cta-animated w-full py-4 px-5 text-base sm:text-lg font-black shadow-lg flex items-center justify-center gap-2 rounded-xl"
+                    >
+                      <span>📤 โอนแล้ว — แนบสลิป (เข้าสู่ระบบด้วย Gmail)</span>
+                      <span className="puppap-arrow-nudge">→</span>
+                    </Link>
+
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      🔒 ยังไม่โอนก็กดเข้าไปดูหน้าล็อกอินก่อนได้ครับ • ระบบจะจำรายการนี้ไว้ให้ตลอดขั้นตอน
+                    </p>
+                  </div>
                 ) : (
                   <>
-                    <span>📤 ส่งสลิปเพื่อตรวจสอบและเปิดสิทธิ์ทันที</span>
-                    <span className="text-lg">→</span>
+                    {returnedForSlip && (
+                      <div className="p-3.5 rounded-xl bg-emerald-500/15 border-2 border-emerald-500/50 text-xs sm:text-sm text-[var(--text-primary)] font-semibold">
+                        ✅ เข้าสู่ระบบด้วย <strong>{userEmail}</strong> เรียบร้อยแล้ว — กดแนบรูปสลิปโอนเงินด้านล่างเพื่อเปิดสิทธิ์{' '}
+                        <strong>{tool.name}</strong> ทันทีครับ
+                      </div>
+                    )}
+
+                    <label className="block text-sm sm:text-base font-bold text-[var(--text-primary)]">
+                      📤 อัปโหลดสลิปโอนเงิน
+                    </label>
+
+                    <div
+                      className={`relative border-2 border-dashed bg-[var(--bg-deep)] rounded-2xl p-6 sm:p-8 text-center transition-all cursor-pointer group ${
+                        returnedForSlip && !file
+                          ? 'border-emerald-500 ring-2 ring-emerald-500/30'
+                          : 'border-[var(--border)] hover:border-[var(--accent)]'
+                      }`}
+                    >
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleFileChange}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                      />
+
+                      {preview ? (
+                        <div className="flex flex-col items-center gap-2">
+                          <div className="max-h-56 rounded-xl overflow-hidden border border-[var(--border)] shadow-md bg-white">
+                            <img src={preview} alt="Slip preview" className="max-h-56 object-contain" />
+                          </div>
+                          <span className="text-xs sm:text-sm font-bold text-[var(--accent)] hover:underline pt-2">
+                            🔄 คลิกเพื่อเปลี่ยนรูปสลิป
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center gap-2 text-[var(--text-secondary)]">
+                          <span className="text-4xl group-hover:scale-110 transition-transform">📸</span>
+                          <span className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+                            คลิกเพื่อเลือกไฟล์ หรือ ลากสลิปมาวางที่นี่
+                          </span>
+                          <span className="text-xs text-[var(--text-muted)]">
+                            รองรับไฟล์รูปภาพ JPG, PNG, WEBP (ไม่เกิน 10MB)
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Submit Button */}
+                    <button
+                      onClick={handleUpload}
+                      disabled={!file || isUploading}
+                      className="puppap-btn-primary w-full py-4 text-base font-bold shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isUploading ? (
+                        <>
+                          <span className="animate-spin text-xl">↻</span>
+                          <span>🤖 AI กำลังตรวจสอบสลิปและเปิดสิทธิ์อัตโนมัติ (3–5 วินาที)...</span>
+                        </>
+                      ) : !file ? (
+                        <span>⚠️ กรุณาแนบสลิปก่อนกดยืนยัน</span>
+                      ) : (
+                        <>
+                          <span>📤 ส่งสลิปเพื่อตรวจสอบและเปิดสิทธิ์ทันที</span>
+                          <span className="text-lg">→</span>
+                        </>
+                      )}
+                    </button>
                   </>
                 )}
-              </button>
+              </div>
             </div>
           )}
 

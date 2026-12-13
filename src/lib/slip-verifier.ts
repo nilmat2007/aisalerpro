@@ -164,6 +164,36 @@ function matchesReceiverName(nameText: string, keywords: string[]): boolean {
 /**
  * Main 7-Layer Slip Verification Engine
  */
+export const LATE_SLIP_REVIEW_MAX_MINUTES = 1440; // 24 hours
+
+export function evaluateSlipAgeDecision(params: {
+  ageMinutes: number;
+  maxAgeMinutes: number;
+  transferDatetimeText?: string | null;
+  qrTransRef: string;
+  qrHash?: string;
+  imgHash: string;
+}): SlipVerificationResult | null {
+  const { ageMinutes, maxAgeMinutes, transferDatetimeText, qrTransRef, qrHash, imgHash } = params;
+  if (isNaN(ageMinutes) || ageMinutes <= maxAgeMinutes) {
+    return null;
+  }
+  const timeLabel = transferDatetimeText || `${ageMinutes} นาทีที่แล้ว`;
+  const qrPart = qrHash ? ` qr:${qrHash}` : '';
+  if (ageMinutes <= LATE_SLIP_REVIEW_MAX_MINUTES) {
+    return {
+      decision: 'manual_review',
+      reason: `สลิปโอนเมื่อ ${timeLabel} (เกิน ${maxAgeMinutes} นาที แต่ผ่านการตรวจชื่อ/ยอด/ไม่ซ้ำครบ) ส่งให้แอดมินกดอนุมัติใน Telegram แล้วครับ`,
+      fingerprintTag: `[AI-LATE-REVIEW ref:${qrTransRef}${qrPart} img:${imgHash}]`,
+    };
+  }
+  return {
+    decision: 'rejected',
+    reason: `สลิปนี้โอนเมื่อ ${timeLabel} ซึ่งเกินเวลาที่กำหนด (24 ชั่วโมง) กรุณาใช้สลิปที่เพิ่งโอนใหม่ หรือทักแชทแจ้งแอดมินครับ`,
+    fingerprintTag: `[AI-REJECTED-OLD ref:${qrTransRef}${qrPart} img:${imgHash}]`,
+  };
+}
+
 export async function verifySlipAndDecide(params: {
   supabaseAdmin: any;
   userId: string;
@@ -444,17 +474,6 @@ export async function verifySlipAndDecide(params: {
     };
   }
 
-  // Check Slip Age (Freshness Window, default <= 30 minutes)
-  const ageMinutes = Number(aiParsed.estimated_age_minutes);
-  const maxAge = config.max_slip_age_minutes || 30;
-  if (!isNaN(ageMinutes) && ageMinutes > maxAge) {
-    return {
-      decision: 'rejected',
-      reason: `สลิปนี้โอนเมื่อ ${aiParsed.transfer_datetime_text || `${ageMinutes} นาทีที่แล้ว`} ซึ่งเกินเวลาที่กำหนด (${maxAge} นาที) กรุณาใช้สลิปที่เพิ่งโอนใหม่ หรือทักแชทแจ้งแอดมินครับ`,
-      fingerprintTag: `[AI-REJECTED-OLD ref:${qrTransRef} img:${imgHash}]`,
-    };
-  }
-
   // Check Visual TransRef vs QR TransRef consistency (if AI read a visual transRef)
   const visualRef = String(aiParsed.visual_trans_ref || '').replace(/\s+/g, '');
   if (visualRef.length >= 6 && qrTransRef.length >= 6) {
@@ -468,6 +487,22 @@ export async function verifySlipAndDecide(params: {
         fingerprintTag: `[AI-REJECTED-MISMATCH ref:${qrTransRef} img:${imgHash}]`,
       };
     }
+  }
+
+  // Check Slip Age (Freshness Window: <= maxAge auto-approve, maxAge..24h manual_review, >24h rejected)
+  // Runs AFTER all fraud/amount/receiver/ref checks pass so only legitimate late slips enter manual_review
+  const ageMinutes = Number(aiParsed.estimated_age_minutes);
+  const maxAge = config.max_slip_age_minutes || 30;
+  const ageDecision = evaluateSlipAgeDecision({
+    ageMinutes,
+    maxAgeMinutes: maxAge,
+    transferDatetimeText: aiParsed.transfer_datetime_text,
+    qrTransRef,
+    qrHash,
+    imgHash,
+  });
+  if (ageDecision) {
+    return ageDecision;
   }
 
   // ─── ALL 7 LAYERS PASSED! APPROVE AUTOMATICALLY ───

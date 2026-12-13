@@ -1,5 +1,5 @@
 export const ALLOWED_PATH_REGEX =
-  /^\/($|courses$|course\/[a-zA-Z0-9_-]+$|checkout\/[a-zA-Z0-9_-]+$|flow-tools$|store$|tool\/[a-zA-Z0-9_-]+$|login$|privacy$|terms$|event\/(preview_play|preview_unmute|preview_25|preview_50|preview_75|preview_100|sticky_30s_cta_click|overlay_cta_click|curriculum_click_from_preview|purchase_from_preview)$)/;
+  /^\/($|courses$|course\/[a-zA-Z0-9_-]+$|checkout\/[a-zA-Z0-9_-]+$|flow-tools$|store$|tool\/[a-zA-Z0-9_-]+$|login$|privacy$|terms$|event\/(preview_play|preview_unmute|preview_25|preview_50|preview_75|preview_100|sticky_30s_cta_click|overlay_cta_click|curriculum_click_from_preview|purchase_from_preview|checkout_guest_view|checkout_slip_login_click|login_inapp_notice_shown|login_open_external_click)$)/;
 
 export const BOT_UA_REGEX =
   /googlebot|bingbot|slurp|duckduckbot|baiduspider|yandexbot|facebot|facebookexternalhit|twitterbot|slackbot|discordbot|telegrambot|whatsapp|linkedinbot|embedly|quora link preview|pinterest|crawler|spider|uptimerobot|headlesschrome|lighthouse|semrushbot|ahrefsbot|mj12bot|dotbot|petalbot|bytespider/i;

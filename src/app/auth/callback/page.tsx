@@ -3,11 +3,12 @@
 import { useEffect, useState, Suspense } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useSearchParams } from 'next/navigation'
+import { sanitizeNextPath } from '@/lib/in-app-browser'
 
 function CallbackHandler() {
   const supabase = createClient()
   const searchParams = useSearchParams()
-  const next = searchParams.get('next') || '/'
+  const next = sanitizeNextPath(searchParams.get('next'), '/')
   const code = searchParams.get('code')
   const [status, setStatus] = useState('กำลังเข้าสู่ระบบ...')
   const [debug, setDebug] = useState('')

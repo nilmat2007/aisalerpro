@@ -24,17 +24,16 @@ export default async function CheckoutPage(props: { params: Promise<{ slug: stri
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) redirect(`/login?next=/checkout/${slug}`)
-  
-  let { data: tool } = await supabase
+  const isGuest = !user
+
+  let { data: tool } = await supabaseAdmin
     .from('tools')
     .select(PUBLIC_TOOL_SELECT_COLUMNS)
     .eq('slug', slug)
-    .single()
+    .maybeSingle()
 
   if (!tool && slug === ALL_IN_ONE_SLUG) {
-    const { data: fallbackBundle } = await supabase
+    const { data: fallbackBundle } = await supabaseAdmin
       .from('tools')
       .select(PUBLIC_TOOL_SELECT_COLUMNS)
       .eq('id', '422e791a-a8f5-4821-9ae2-097adfcfa4d5')
@@ -46,60 +45,63 @@ export default async function CheckoutPage(props: { params: Promise<{ slug: stri
 
   if (!tool) redirect('/store')
 
-  // Check if user already owns this tool (including via Course Bundle)
+  // Check ownership and previous orders ONLY when logged in
   let alreadyOwned = false
-  const bundleAccess = await resolveUserBundleAccess(supabaseAdmin, user.id, user.email || '')
-  if (bundleAccess.ownedToolIds.includes(tool.id)) {
-    alreadyOwned = true
-  }
-  if (bundleAccess.needsBackgroundSync) {
-    await attemptCourseBundleHeal(supabaseAdmin, user.id, user.email || '')
-  }
+  let initialOrder: any = null
 
-  if (!alreadyOwned && user.email) {
-    // Also check if they have an activated key or approved order for this specific tool under their email
-    const [{ data: keysList }, { data: approvedOrder }] = await Promise.all([
-      supabase
-        .from('license_keys')
-        .select('id, status')
-        .eq('tool_id', tool.id)
-        .in('status', ['activated', 'revoked'])
-        .ilike('activated_email', user.email),
-      supabase
-        .from('orders')
-        .select('id, license_key_id')
-        .eq('tool_id', tool.id)
-        .eq('status', 'approved')
-        .ilike('user_email', user.email)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    ])
-
-    const existingKey = (keysList || []).find((k: any) => k.status === 'activated')
-    const revokedKeyIds = new Set(
-      (keysList || []).filter((k: any) => k.status === 'revoked').map((k: any) => k.id)
-    )
-    const hasRevokedKeyOnly = !existingKey && revokedKeyIds.size > 0
-    const validOrder =
-      approvedOrder &&
-      !hasRevokedKeyOnly &&
-      (!approvedOrder.license_key_id || !revokedKeyIds.has(approvedOrder.license_key_id))
-        ? approvedOrder
-        : null
-
-    if (existingKey || validOrder) {
+  if (user) {
+    const bundleAccess = await resolveUserBundleAccess(supabaseAdmin, user.id, user.email || '')
+    if (bundleAccess.ownedToolIds.includes(tool.id)) {
       alreadyOwned = true
-      await supabaseAdmin.from('user_tools').upsert(
-        {
-          user_id: user.id,
-          tool_id: tool.id,
-          license_key_id: existingKey?.id || validOrder?.license_key_id || null,
-          activated_at: new Date().toISOString(),
-          is_active: true,
-        },
-        { onConflict: 'user_id,tool_id' }
+    }
+    if (bundleAccess.needsBackgroundSync) {
+      await attemptCourseBundleHeal(supabaseAdmin, user.id, user.email || '')
+    }
+
+    if (!alreadyOwned && user.email) {
+      const [{ data: keysList }, { data: approvedOrder }] = await Promise.all([
+        supabase
+          .from('license_keys')
+          .select('id, status')
+          .eq('tool_id', tool.id)
+          .in('status', ['activated', 'revoked'])
+          .ilike('activated_email', user.email),
+        supabase
+          .from('orders')
+          .select('id, license_key_id')
+          .eq('tool_id', tool.id)
+          .eq('status', 'approved')
+          .ilike('user_email', user.email)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ])
+
+      const existingKey = (keysList || []).find((k: any) => k.status === 'activated')
+      const revokedKeyIds = new Set(
+        (keysList || []).filter((k: any) => k.status === 'revoked').map((k: any) => k.id)
       )
+      const hasRevokedKeyOnly = !existingKey && revokedKeyIds.size > 0
+      const validOrder =
+        approvedOrder &&
+        !hasRevokedKeyOnly &&
+        (!approvedOrder.license_key_id || !revokedKeyIds.has(approvedOrder.license_key_id))
+          ? approvedOrder
+          : null
+
+      if (existingKey || validOrder) {
+        alreadyOwned = true
+        await supabaseAdmin.from('user_tools').upsert(
+          {
+            user_id: user.id,
+            tool_id: tool.id,
+            license_key_id: existingKey?.id || validOrder?.license_key_id || null,
+            activated_at: new Date().toISOString(),
+            is_active: true,
+          },
+          { onConflict: 'user_id,tool_id' }
+        )
+      }
     }
   }
 
@@ -113,9 +115,7 @@ export default async function CheckoutPage(props: { params: Promise<{ slug: stri
     redirect('/store')
   }
 
-  // Check if user has a pending or recently rejected order for this tool (or bundle)
-  let initialOrder: any = null
-  if (!alreadyOwned) {
+  if (user && !alreadyOwned) {
     const bundleInfo = await getCourseBundleToolIds(supabaseAdmin)
     const targetIds = bundleInfo.bundleIds.includes(tool.id) ? bundleInfo.bundleIds : [tool.id]
     const { data: latestOrder } = await supabase
@@ -137,12 +137,13 @@ export default async function CheckoutPage(props: { params: Promise<{ slug: stri
     hasAccess: alreadyOwned,
     isTrial: false,
   })
-  
+
   return (
     <CheckoutClient
       tool={sanitizedTool}
-      userEmail={user.email || ''}
-      userId={user.id}
+      userEmail={user?.email || ''}
+      userId={user?.id || ''}
+      isGuest={isGuest}
       alreadyOwned={alreadyOwned}
       initialOrder={initialOrder}
     />

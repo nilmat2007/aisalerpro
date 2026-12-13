@@ -41,7 +41,11 @@ export type FunnelEventName =
   | 'promo_modal_closed'
   | 'promo_modal_tab_switch'
   | 'all_in_one_cta_click'
-  | 'upsell_shown_on_tool';
+  | 'upsell_shown_on_tool'
+  | 'checkout_guest_view'
+  | 'checkout_slip_login_click'
+  | 'login_inapp_notice_shown'
+  | 'login_open_external_click';
 
 export type PromoEventSource =
   | 'floating_bar'
