@@ -16,19 +16,9 @@ import {
 import { isAdminBypassActiveForEmail } from '@/lib/ai-slip-config'
 import { getToolBySlug, getAllPublicToolsForShowcase } from '@/lib/tool-queries'
 import { getSanitizedGuideSections } from '@/lib/guide-data'
+import { summarizeToolMetaDescription } from '@/lib/tool-description'
 
 export const dynamic = 'force-dynamic'
-
-function summarizeMetaDescription(raw?: string | null, fallbackName?: string): string {
-  const cleaned = String(raw || '')
-    .replace(/\r?\n/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-  if (!cleaned) {
-    return `${fallbackName || 'เครื่องมือ AI'} — ใช้งานบน Google Flow พร้อมคู่มือทีละขั้นตอนและอัปเดตฟรีตลอดชีพจาก PUP PAP AI`
-  }
-  return cleaned.length > 158 ? `${cleaned.slice(0, 155)}...` : cleaned
-}
 
 export async function generateMetadata({
   params,
@@ -49,7 +39,7 @@ export async function generateMetadata({
   }
 
   const title = `${tool.name} | PUP PAP AI`
-  const description = summarizeMetaDescription(tool.description, tool.name)
+  const description = summarizeToolMetaDescription(tool.description, tool.name, 155)
 
   return {
     title,

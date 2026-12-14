@@ -2,8 +2,10 @@ import { ImageResponse } from 'next/og';
 import { getToolBySlug } from '@/lib/tool-queries';
 import { getPriceInfo } from '@/lib/price-utils';
 import { getOgBrandLogoDataUri, getOgPromptFonts } from '@/lib/og-fonts';
+import { summarizeToolMetaDescription } from '@/lib/tool-description';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 export const alt = 'เครื่องมือ AI พร้อมใช้ | PUP PAP AI';
 export const size = {
   width: 1200,
@@ -11,10 +13,8 @@ export const size = {
 };
 export const contentType = 'image/png';
 
-function extractLeadLine(description?: string | null): string {
-  const raw = String(description || '').trim();
-  if (!raw) return 'เครื่องมือ AI สร้างวิดีโออัตโนมัติ พร้อมคู่มือใช้งานทีละขั้นตอน';
-  const firstLine = raw.split(/\r?\n/)[0].replace(/^[-•✓✔*]\s*/, '').trim();
+function extractLeadLine(description?: string | null, toolName?: string): string {
+  const firstLine = summarizeToolMetaDescription(description, toolName, 120);
   const compact = firstLine.split(/\s+[+•|]\s+/)[0].trim() || firstLine;
   return compact.length > 120 ? `${compact.slice(0, 117)}...` : compact;
 }

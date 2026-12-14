@@ -14,54 +14,7 @@ import ToolDemoWalkthroughVideo, {
 import { getPriceInfo } from '@/lib/price-utils';
 import { COURSE_LESSON_COUNT } from '@/lib/all-in-one-pricing';
 import { getToolFlowLink, getToolTutorialEmbedUrl } from '@/lib/sanitize-tool';
-
-function parseStructuredDescription(rawDescription?: string | null): {
-  lead: string;
-  bullets: string[];
-} {
-  const text = String(rawDescription || '').trim();
-  if (!text) return { lead: '', bullets: [] };
-
-  // Case 1: Already structured with newlines & bullet markers (-, •, ✓, *)
-  const lines = text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-  if (lines.length > 1) {
-    const leadLines: string[] = [];
-    const bullets: string[] = [];
-    for (const line of lines) {
-      if (/^[-•✓✔*]\s*/.test(line)) {
-        const cleaned = line.replace(/^[-•✓✔*]\s*/, '').trim();
-        if (cleaned) bullets.push(cleaned);
-      } else if (bullets.length === 0 && leadLines.length === 0) {
-        leadLines.push(line);
-      } else {
-        bullets.push(line);
-      }
-    }
-    return {
-      lead: leadLines.join(' ').trim() || bullets.shift() || '',
-      bullets: bullets.slice(0, 5),
-    };
-  }
-
-  // Case 2: Single-paragraph description joined by " + " or " • "
-  const parts = text
-    .split(/\s+[+•|]\s+/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-
-  if (parts.length >= 2) {
-    return {
-      lead: parts[0],
-      bullets: parts.slice(1, 6),
-    };
-  }
-
-  return { lead: text, bullets: [] };
-}
+import { parseStructuredDescription } from '@/lib/tool-description';
 
 export default function ToolGuideClient({
   slug,

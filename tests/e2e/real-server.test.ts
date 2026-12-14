@@ -235,26 +235,28 @@ describe('Real Production Server E2E Security & Leak Tests (Port 3100)', () => {
     const hmacKey = process.env.RATE_LIMIT_HMAC_KEY!;
     const ipHash = crypto.createHmac('sha256', hmacKey).update(ip).digest('hex');
 
-    // Reset prior test rows for this IP using supabaseAdmin (service_role)
+    // Reset prior test rows for this RFC-5737 test IP using supabaseAdmin (service_role)
     await supabaseAdmin.from('rate_limit_attempts').delete().eq('ip_hash', ipHash);
 
-    for (let i = 0; i < 5; i++) {
-      const r = await fetch(`${BASE_URL}/api/verify-password`, {
+    try {
+      for (let i = 0; i < 5; i++) {
+        const r = await fetch(`${BASE_URL}/api/verify-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-forwarded-for': ip },
+          body: JSON.stringify({ toolId: 'invalid', password: 'x' }),
+        });
+        expect([400, 401, 403]).toContain(r.status);
+      }
+      const sixth = await fetch(`${BASE_URL}/api/verify-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-forwarded-for': ip },
         body: JSON.stringify({ toolId: 'invalid', password: 'x' }),
       });
-      expect([400, 401, 403]).toContain(r.status);
+      expect(sixth.status).toBe(429);
+    } finally {
+      // Guaranteed cleanup even if assertions fail or time out
+      await supabaseAdmin.from('rate_limit_attempts').delete().eq('ip_hash', ipHash);
     }
-    const sixth = await fetch(`${BASE_URL}/api/verify-password`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': ip },
-      body: JSON.stringify({ toolId: 'invalid', password: 'x' }),
-    });
-    expect(sixth.status).toBe(429);
-
-    // Cleanup test rows after verification using supabaseAdmin (service_role)
-    await supabaseAdmin.from('rate_limit_attempts').delete().eq('ip_hash', ipHash);
   });
 
   test('anon cannot DELETE rate_limit_attempts (RLS blocks bypass)', async () => {
