@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Reversible DB Migration: Phase 6 — Sync course lesson count from 22 -> 23 in Supabase `tools`
  * (`tiktok-ai-affiliate.name/description`, `puppap-all-in-one.name/description/features.highlights`).

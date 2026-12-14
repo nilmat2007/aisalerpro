@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
 export interface ToolDemoWalkthroughConfig {
   slug: string;
-  embedUrl: string;
+  videoUrl?: string;
+  embedUrl?: string;
   posterUrl: string;
   durationLabel: string;
   badgeText: string;
@@ -14,12 +15,17 @@ export interface ToolDemoWalkthroughConfig {
   scrollHintText: string;
 }
 
+const WALKTHROUGH_PLAYER_ID = 'walkthrough-demo';
+const PLAYBACK_RATES = [1, 1.25, 1.5] as const;
+type PlaybackRate = (typeof PLAYBACK_RATES)[number];
+
 const TOOL_DEMO_WALKTHROUGHS: Record<string, ToolDemoWalkthroughConfig> = {
   'puppap-drama': {
     slug: 'puppap-drama',
-    embedUrl: 'https://drive.google.com/file/d/1NB3C-7fcDTbXyJyGRGX5PdMGiRl6Ha8-/preview',
-    posterUrl: '/images/poster-puppap-drama.webp',
-    durationLabel: '6:00 นาที · Full HD 16:9',
+    videoUrl:
+      'https://guhdweujxgsbflkvgryb.supabase.co/storage/v1/object/public/tool-images/walkthroughs/puppap-drama-demo-720p.mp4',
+    posterUrl: '/images/walkthrough-puppap-drama-poster.webp',
+    durationLabel: '5:59 นาที · HD 16:9',
     badgeText: 'คลิปสาธิตการใช้งานจริง',
     headline: 'ก่อนตัดสินใจ ดูตัวอย่างการใช้งานให้จบก่อนได้เลย',
     subheadline:
@@ -31,6 +37,22 @@ const TOOL_DEMO_WALKTHROUGHS: Record<string, ToolDemoWalkthroughConfig> = {
 export function hasToolDemoWalkthrough(slug?: string | null): boolean {
   return Boolean(slug && TOOL_DEMO_WALKTHROUGHS[slug]);
 }
+
+export function getToolDemoWalkthroughConfig(
+  slug?: string | null
+): ToolDemoWalkthroughConfig | null {
+  if (!slug) return null;
+  return TOOL_DEMO_WALKTHROUGHS[slug] ?? null;
+}
+
+type WebkitVideoElement = HTMLVideoElement & {
+  webkitEnterFullscreen?: () => void;
+  webkitExitFullscreen?: () => void;
+};
+
+type LockableScreenOrientation = ScreenOrientation & {
+  lock?: (orientation: 'landscape' | 'portrait' | 'any') => Promise<void>;
+};
 
 export default function ToolDemoWalkthroughVideo({
   toolSlug,
@@ -45,10 +67,71 @@ export default function ToolDemoWalkthroughVideo({
 }) {
   const config = TOOL_DEMO_WALKTHROUGHS[toolSlug];
   const [hasActivated, setHasActivated] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [playbackError, setPlaybackError] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState<PlaybackRate>(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<WebkitVideoElement | null>(null);
 
+  const isNativeVideo = Boolean(config?.videoUrl);
+
+  const announceMediaActive = useCallback((action: 'play' | 'pause' = 'play') => {
+    if (typeof window === 'undefined') return;
+    const win = window as Window & { __puppapActiveVideoId?: string | null };
+    if (action === 'play') {
+      win.__puppapActiveVideoId = WALKTHROUGH_PLAYER_ID;
+      window.dispatchEvent(
+        new CustomEvent('puppap-media-active', {
+          detail: {
+            id: WALKTHROUGH_PLAYER_ID,
+            playerId: WALKTHROUGH_PLAYER_ID,
+            action: 'play',
+          },
+        })
+      );
+    } else if (win.__puppapActiveVideoId === WALKTHROUGH_PLAYER_ID) {
+      win.__puppapActiveVideoId = null;
+    }
+  }, []);
+
+  // Mutual exclusion: pause walkthrough video when another player on the page starts playing
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleOtherMediaActive = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      const otherId = detail?.id || detail?.playerId;
+      if (
+        otherId &&
+        otherId !== WALKTHROUGH_PLAYER_ID &&
+        videoRef.current &&
+        !videoRef.current.paused
+      ) {
+        videoRef.current.pause();
+      }
+    };
+    window.addEventListener('puppap-media-active', handleOtherMediaActive);
+    return () => {
+      window.removeEventListener('puppap-media-active', handleOtherMediaActive);
+    };
+  }, []);
+
+  // Start playback immediately once native <video> mounts after user tap
+  useEffect(() => {
+    if (!hasActivated || !isNativeVideo) return;
+    const video = videoRef.current;
+    if (!video) return;
+    video.playbackRate = playbackRate;
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Browser prevented autoplay with sound; clear spinner so native Play control is ready immediately
+        setIsLoading(false);
+      });
+    }
+  }, [hasActivated, isNativeVideo, playbackRate]);
+
+  // Keep fallback iframe fullscreen state in sync
   useEffect(() => {
     const onFsChange = () => {
       if (!document.fullscreenElement) {
@@ -73,7 +156,7 @@ export default function ToolDemoWalkthroughVideo({
 
   if (!config) return null;
 
-  const toggleFullscreen = async () => {
+  const toggleContainerFullscreen = async () => {
     if (isFullscreen) {
       if (document.fullscreenElement) {
         await document.exitFullscreen?.().catch(() => {});
@@ -89,10 +172,73 @@ export default function ToolDemoWalkthroughVideo({
         setIsFullscreen(true);
         return;
       } catch {
-        // Fall back to CSS fixed fullscreen (e.g. iOS Safari)
+        // Fall back to CSS fixed fullscreen
       }
     }
     setIsFullscreen(true);
+  };
+
+  const enterLandscapeFullscreen = async () => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    // 1. iPhone / iOS Safari & iOS WebKit in-app browsers (LINE / Facebook): native AVPlayer fullscreen
+    if (typeof video.webkitEnterFullscreen === 'function') {
+      try {
+        video.webkitEnterFullscreen();
+        return;
+      } catch {
+        // Fall through to standard Fullscreen API
+      }
+    }
+
+    // 2. Android Chrome & Desktop: native <video> Fullscreen API + safe landscape lock
+    if (typeof video.requestFullscreen === 'function') {
+      try {
+        await video.requestFullscreen();
+        const orientation = screen?.orientation as LockableScreenOrientation | undefined;
+        await orientation?.lock?.('landscape').catch(() => {});
+        return;
+      } catch {
+        // Fall through to container fullscreen
+      }
+    }
+
+    await toggleContainerFullscreen();
+  };
+
+  const seekBy = (deltaSeconds: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    const duration = Number.isFinite(video.duration) ? video.duration : Infinity;
+    const nextTime = Math.max(0, Math.min(duration, (video.currentTime || 0) + deltaSeconds));
+    video.currentTime = nextTime;
+  };
+
+  const cyclePlaybackRate = () => {
+    const idx = PLAYBACK_RATES.indexOf(playbackRate);
+    const nextRate = PLAYBACK_RATES[(idx + 1) % PLAYBACK_RATES.length];
+    setPlaybackRate(nextRate);
+    if (videoRef.current) {
+      videoRef.current.playbackRate = nextRate;
+    }
+  };
+
+  const handleActivate = () => {
+    announceMediaActive('play');
+    setPlaybackError(false);
+    setIsLoading(true);
+    setHasActivated(true);
+  };
+
+  const handleRetry = () => {
+    setPlaybackError(false);
+    setIsLoading(true);
+    const video = videoRef.current;
+    if (video) {
+      video.load();
+      video.play().catch(() => setIsLoading(false));
+    }
   };
 
   return (
@@ -129,23 +275,20 @@ export default function ToolDemoWalkthroughVideo({
         </div>
 
         {/* 16:9 Widescreen Theater Frame */}
-        <div className="p-3 sm:p-5 bg-stone-950/95">
+        <div className="p-3 sm:p-5 bg-stone-950/95 space-y-3">
           <div
             ref={playerContainerRef}
-            className={`relative overflow-hidden bg-black flex items-center justify-center transition-all ${
+            className={`relative overflow-hidden bg-black flex items-center justify-center transition-colors ${
               isFullscreen
                 ? 'fixed inset-0 z-[9999] rounded-none border-0 w-screen h-screen'
                 : 'w-full aspect-video rounded-2xl border border-amber-500/35 shadow-2xl'
             }`}
           >
             {!hasActivated ? (
-              /* Accessible Click-to-Play Facade: avoids eager Google Drive iframe JS/cookies until clicked */
+              /* Accessible Click-to-Play Facade: zero video bytes downloaded until tapped */
               <button
                 type="button"
-                onClick={() => {
-                  setIsLoading(true);
-                  setHasActivated(true);
-                }}
+                onClick={handleActivate}
                 aria-label={`เล่น${config.badgeText}: ${config.headline} (${config.durationLabel})`}
                 data-testid="walkthrough-facade-play-btn"
                 className="group relative w-full h-full flex flex-col items-center justify-center bg-stone-950 text-white cursor-pointer overflow-hidden text-center"
@@ -157,9 +300,9 @@ export default function ToolDemoWalkthroughVideo({
                   height={720}
                   fetchPriority="high"
                   decoding="async"
-                  className="absolute inset-0 w-full h-full object-cover opacity-55 group-hover:opacity-65 group-hover:scale-[1.02] transition-transform duration-300"
+                  className="absolute inset-0 w-full h-full object-cover opacity-75 group-hover:opacity-85 group-hover:scale-[1.02] transition-transform duration-300"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/60" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/50" />
 
                 <div className="relative z-10 flex flex-col items-center gap-3 px-4">
                   <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-amber-400 via-yellow-300 to-amber-500 text-stone-950 shadow-[0_0_32px_rgba(251,191,36,0.55)] flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -171,21 +314,78 @@ export default function ToolDemoWalkthroughVideo({
                       <path d="M8 5v14l11-7z" />
                     </svg>
                   </span>
-                  <span className="px-4 py-2 rounded-full bg-black/80 border border-amber-400/60 text-xs sm:text-sm font-black text-amber-200 shadow-lg">
+                  <span className="px-4 py-2 rounded-full bg-black/85 border border-amber-400/60 text-xs sm:text-sm font-black text-amber-200 shadow-lg">
                     ▶ แตะเพื่อเล่นคลิปสาธิตการใช้งานจริง ({config.durationLabel})
                   </span>
                 </div>
               </button>
+            ) : isNativeVideo ? (
+              /* Native HTML5 Video Player: smooth iOS/Android playback, zero Drive iframe glitches */
+              <>
+                {isLoading && !playbackError && (
+                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-stone-950/80 text-white p-4 text-center pointer-events-none">
+                    <div className="w-10 h-10 rounded-full border-4 border-amber-400 border-t-transparent animate-spin mb-2.5" />
+                    <p className="text-xs sm:text-sm font-bold text-white">
+                      กำลังเตรียมวิดีโอสาธิต ({config.durationLabel})
+                    </p>
+                  </div>
+                )}
+
+                {playbackError && (
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-stone-950/95 text-white p-5 text-center gap-3">
+                    <p className="text-sm font-bold text-amber-300">
+                      ไม่สามารถโหลดวิดีโอได้ชั่วคราว
+                    </p>
+                    <p className="text-xs text-stone-300 max-w-xs">
+                      กรุณาตรวจสอบอินเทอร์เน็ตแล้วแตะปุ่มด้านล่างเพื่อลองใหม่ครับ
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleRetry}
+                      className="min-h-[44px] px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs sm:text-sm font-black cursor-pointer transition-colors"
+                    >
+                      โหลดวิดีโออีกครั้ง
+                    </button>
+                  </div>
+                )}
+
+                <video
+                  ref={videoRef}
+                  src={config.videoUrl}
+                  poster={config.posterUrl}
+                  controls
+                  playsInline
+                  autoPlay
+                  preload="metadata"
+                  controlsList="nodownload"
+                  data-testid="walkthrough-native-video"
+                  onLoadedMetadata={() => setIsLoading(false)}
+                  onCanPlay={() => setIsLoading(false)}
+                  onPlaying={() => {
+                    setIsLoading(false);
+                    setPlaybackError(false);
+                  }}
+                  onPlay={() => {
+                    setIsLoading(false);
+                    announceMediaActive('play');
+                  }}
+                  onPause={() => announceMediaActive('pause')}
+                  onEnded={() => announceMediaActive('pause')}
+                  onError={() => {
+                    setIsLoading(false);
+                    setPlaybackError(true);
+                  }}
+                  className="w-full h-full object-contain bg-black"
+                />
+              </>
             ) : (
+              /* Legacy iframe fallback (only if embedUrl is configured without videoUrl) */
               <>
                 {isLoading && (
                   <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-stone-950/95 text-white p-4 text-center pointer-events-none">
                     <div className="w-10 h-10 rounded-full border-4 border-amber-400 border-t-transparent animate-spin mb-3" />
                     <p className="text-xs sm:text-sm font-bold text-white">
                       กำลังโหลดวิดีโอตัวอย่างการใช้งาน ({config.durationLabel})
-                    </p>
-                    <p className="text-[11px] text-stone-400 mt-1">
-                      แตะปุ่มเล่นตรงกลางเพื่อรับชมได้เลยครับ
                     </p>
                   </div>
                 )}
@@ -199,42 +399,104 @@ export default function ToolDemoWalkthroughVideo({
                   className="w-full h-full border-0"
                 />
 
-                {/* Guard against accidental Google Drive pop-out button clicks in top-right */}
-                <div
-                  className="absolute top-0 right-0 w-20 h-16 z-20 bg-transparent cursor-default"
-                  aria-hidden="true"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                  }}
-                />
-
-                {/* Smart Fullscreen Toggle (Inline SVG instead of Unicode ⛶) */}
                 <button
                   type="button"
-                  onClick={toggleFullscreen}
-                  className="absolute top-3 right-3 z-30 px-2.5 py-1.5 rounded-lg bg-black/70 hover:bg-black/90 text-white/90 hover:text-white text-xs font-bold flex items-center gap-1.5 border border-white/20 transition-colors shadow-md cursor-pointer"
+                  onClick={toggleContainerFullscreen}
+                  className="absolute top-3 right-3 z-30 min-h-[40px] px-3 py-1.5 rounded-lg bg-black/75 hover:bg-black/90 text-white text-xs font-bold flex items-center gap-1.5 border border-white/20 transition-colors shadow-md cursor-pointer"
                   title={isFullscreen ? 'ย่อหน้าจอ' : 'ขยายเต็มจอ'}
                 >
-                  {isFullscreen ? (
-                    <>
-                      <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                        <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
-                      </svg>
-                      <span>ย่อจอ</span>
-                    </>
-                  ) : (
-                    <>
-                      <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
-                      </svg>
-                      <span>เต็มจอ</span>
-                    </>
-                  )}
+                  <span>{isFullscreen ? 'ย่อจอ' : 'เต็มจอ'}</span>
                 </button>
               </>
             )}
           </div>
+
+          {/* Mobile-First Action Bar BELOW Video (zero overlap over native controls) */}
+          {hasActivated && isNativeVideo && (
+            <div
+              data-testid="walkthrough-mobile-controls"
+              className="space-y-2.5 pt-0.5"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                {/* Primary Landscape Fullscreen CTA */}
+                <button
+                  type="button"
+                  onClick={enterLandscapeFullscreen}
+                  data-testid="walkthrough-fullscreen-btn"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-stone-950 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer"
+                >
+                  <svg
+                    className="w-4 h-4 shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    aria-hidden="true"
+                  >
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+                  </svg>
+                  <span>ขยายเต็มจอแนวนอน</span>
+                </button>
+
+                {/* Seek -10s / +10s / Playback Speed */}
+                <div className="grid grid-cols-3 sm:flex sm:items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => seekBy(-10)}
+                    data-testid="walkthrough-seek-back-btn"
+                    className="min-h-[44px] px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-100 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    aria-label="ย้อนกลับ 10 วินาที"
+                  >
+                    <svg
+                      className="w-3.5 h-3.5 shrink-0"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      aria-hidden="true"
+                    >
+                      <path d="M11 17l-5-5 5-5M18 17l-5-5 5-5" />
+                    </svg>
+                    <span>-10 วิ</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => seekBy(10)}
+                    data-testid="walkthrough-seek-fwd-btn"
+                    className="min-h-[44px] px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-100 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    aria-label="กรอไปข้างหน้า 10 วินาที"
+                  >
+                    <span>+10 วิ</span>
+                    <svg
+                      className="w-3.5 h-3.5 shrink-0"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      aria-hidden="true"
+                    >
+                      <path d="M13 17l5-5-5-5M6 17l5-5-5-5" />
+                    </svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={cyclePlaybackRate}
+                    data-testid="walkthrough-speed-btn"
+                    className="min-h-[44px] px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-500/40 text-amber-200 text-xs font-extrabold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                    aria-label={`เปลี่ยนความเร็วการเล่น ปัจจุบัน ${playbackRate} เท่า`}
+                  >
+                    <span>ความเร็ว {playbackRate}x</span>
+                  </button>
+                </div>
+              </div>
+
+              <p className="text-[11px] sm:text-xs text-stone-300 text-center sm:text-left leading-relaxed">
+                แนะนำ: กดปุ่ม &ldquo;ขยายเต็มจอแนวนอน&rdquo; เพื่อดูหน้าจอโปรแกรมชัดเต็มตา
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Connector Footer Bar */}

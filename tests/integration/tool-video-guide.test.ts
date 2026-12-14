@@ -193,4 +193,34 @@ describe('Tool Embedded Video Player & Under-Video Guide Security Tests', () => 
     expect(toolGuideClientCode).not.toContain('1v8Kyr1GRW7mqA5sd6SiZvLJFayOOQjiA');
     expect(toolGuideClientCode).toContain('PUP PAP AI Embedded Video Player');
   });
+
+  test('(ฉ) PUP PAP DRAMA pre-purchase walkthrough uses native HTML5 MP4, WebP poster, iOS fullscreen, below-video mobile controls, and mutual exclusion (no Drive iframe or chapter chips)', () => {
+    const walkthroughCode = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/ToolDemoWalkthroughVideo.tsx'),
+      'utf8'
+    );
+
+    // Must use fast-start Supabase MP4 + dedicated 16:9 WebP poster instead of Google Drive iframe
+    expect(walkthroughCode).toContain(
+      'https://guhdweujxgsbflkvgryb.supabase.co/storage/v1/object/public/tool-images/walkthroughs/puppap-drama-demo-720p.mp4'
+    );
+    expect(walkthroughCode).toContain('/images/walkthrough-puppap-drama-poster.webp');
+    expect(walkthroughCode).not.toContain('1NB3C-7fcDTbXyJyGRGX5PdMGiRl6Ha8-');
+
+    // Poster asset must exist on disk
+    expect(
+      fs.existsSync(
+        path.join(process.cwd(), 'public/images/walkthrough-puppap-drama-poster.webp')
+      )
+    ).toBe(true);
+
+    // Must preserve click-to-play facade, iOS native fullscreen, below-video controls, and mutual exclusion
+    expect(walkthroughCode).toContain('data-testid="walkthrough-facade-play-btn"');
+    expect(walkthroughCode).toContain('data-testid="walkthrough-native-video"');
+    expect(walkthroughCode).toContain('webkitEnterFullscreen');
+    expect(walkthroughCode).toContain('data-testid="walkthrough-mobile-controls"');
+    expect(walkthroughCode).toContain('ขยายเต็มจอแนวนอน');
+    expect(walkthroughCode).toContain('puppap-media-active');
+    expect(walkthroughCode).toContain('playsInline');
+  });
 });

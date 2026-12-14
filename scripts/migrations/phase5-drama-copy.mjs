@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Reversible DB Migration: Phase 5 — Customer-friendly name & structured description for `puppap-drama`.
  *
