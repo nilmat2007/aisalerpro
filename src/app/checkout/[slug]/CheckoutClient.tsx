@@ -4,11 +4,20 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import ThemeToggle from '@/components/ThemeToggle';
 import CoursePosterLightbox from '@/components/CoursePosterLightbox';
 import CourseBonusToolsShowcase from '@/components/CourseBonusToolsShowcase';
-import AllInOneUpsellBanner from '@/components/AllInOneUpsellBanner';
+import { getAllInOnePricing } from '@/lib/all-in-one-pricing';
 import QRCode from 'qrcode';
+
+const AllInOneUpsellBanner = dynamic(
+  () => import('@/components/AllInOneUpsellBanner'),
+  {
+    ssr: false,
+    loading: () => <div className="h-[420px] w-full rounded-3xl puppap-skeleton" />,
+  }
+);
 import {
   generatePromptPayPayload,
   PROMPTPAY_ID,
@@ -203,7 +212,9 @@ export default function CheckoutClient({
   const [sharedKeyNotice, setSharedKeyNotice] = useState<string | null>(null);
   const [pollExhausted, setPollExhausted] = useState(false);
   const [manualChecking, setManualChecking] = useState(false);
+  const [upsellExpanded, setUpsellExpanded] = useState(false);
   const router = useRouter();
+  const upsellPricing = getAllInOnePricing(allTools, tool?.slug || null);
 
   const posterImage = tool.poster_url || null;
   const isAllInOne =
@@ -610,55 +621,67 @@ export default function CheckoutClient({
   }
 
   return (
-    <div className="min-h-screen text-[var(--text-primary)] p-4 sm:p-6 py-10 sm:py-12 transition-colors duration-200">
+    <div className="min-h-screen text-[var(--text-primary)] px-3 sm:px-6 py-3 sm:py-8 transition-colors duration-200">
       <div className="max-w-2xl mx-auto">
-        {/* Top Back & Theme Toggle */}
-        <div className="flex justify-between items-center mb-6">
-          <Link href="/" className="puppap-btn-secondary px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5">
-            <span>← กลับหน้าหลัก</span>
+        {/* Top Bar with Brand Logo (builds payment trust) + Back + Theme Toggle */}
+        <div className="flex justify-between items-center gap-2 mb-2.5 sm:mb-4">
+          <Link
+            href="/"
+            className="puppap-btn-secondary min-h-[38px] px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
+          >
+            <span>← กลับ</span>
+            <span className="hidden sm:inline">หน้าหลัก</span>
           </Link>
+
+          <Link href="/" className="flex items-center gap-2 min-w-0">
+            <img
+              src="/images/logo-puppap-ai.png"
+              alt="PUP PAP AI"
+              width={28}
+              height={28}
+              className="w-7 h-7 rounded-lg object-cover border border-[var(--border)] bg-white shadow-2xs shrink-0"
+            />
+            <span className="font-black text-sm sm:text-base tracking-tight text-[var(--text-primary)] whitespace-nowrap">
+              PUP PAP <span className="text-[var(--accent)]">AI</span>
+            </span>
+          </Link>
+
           <ThemeToggle size="sm" />
         </div>
 
-        {/* Returning Customer Helper Notice */}
+        {/* Compact 1-Line Returning Customer Notice */}
         {isGuest ? (
-          <div className="mb-6 p-4 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed">
-              <strong className="text-amber-800 dark:text-amber-300">💡 เคยซื้อรายการนี้ไปแล้วใช่ไหมครับ?</strong>
-              <p className="text-[var(--text-secondary)] mt-0.5">
-                กรุณาล็อกอินด้วย Gmail เพื่อเช็กสิทธิ์เดิมของคุณก่อน (ไม่ต้องโอนเงินซ้ำครับ)
-              </p>
-            </div>
+          <div className="mb-2.5 sm:mb-4 px-3 py-1.5 sm:py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-amber-800 dark:text-amber-300 truncate">
+              💡 เคยซื้อรายการนี้แล้ว?
+            </span>
             <Link
               href={`/login?next=${encodeURIComponent(`/checkout/${tool.slug}`)}`}
-              className="puppap-btn-secondary px-3.5 py-2 text-xs font-bold shrink-0 self-end sm:self-center"
+              className="puppap-btn-secondary px-2.5 py-1 text-[11px] sm:text-xs font-bold shrink-0 whitespace-nowrap"
             >
-              🔐 ล็อกอินเช็กสิทธิ์เดิม
+              🔐 ล็อกอินเช็กสิทธิ์
             </Link>
           </div>
         ) : (
-          <div className="mb-6 p-4 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed">
-              <strong className="text-amber-800 dark:text-amber-300">💡 เคยซื้อรายการนี้ไปแล้วใช่ไหมครับ?</strong>
-              <p className="text-[var(--text-secondary)] mt-0.5">
-                หากคุณมีรหัสผ่านเดิม หรือ License Key อยู่แล้ว ไม่ต้องโอนเงินซ้ำ กดปุ่มด้านขวาเพื่อกรอกรหัสปลดล็อกได้เลยครับ (ขณะนี้ล็อกอินด้วย: <strong>{userEmail}</strong>)
-              </p>
-            </div>
+          <div className="mb-2.5 sm:mb-4 px-3 py-1.5 sm:py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-amber-800 dark:text-amber-300 truncate">
+              💡 มีรหัสเดิมแล้ว? ({userEmail})
+            </span>
             <Link
               href={isCourse ? '/#unlock-box' : `/tool/${tool.slug}`}
-              className="puppap-btn-secondary px-3.5 py-2 text-xs font-bold shrink-0 self-end sm:self-center"
+              className="puppap-btn-secondary px-2.5 py-1 text-[11px] sm:text-xs font-bold shrink-0 whitespace-nowrap"
             >
-              🔑 ไปหน้ากรอกรหัสปลดล็อก
+              🔑 กรอกรหัสปลดล็อก
             </Link>
           </div>
         )}
 
-        {/* Progress Steps (Clean 2-Step QR-First Flow) */}
-        <div className="flex justify-center mb-8">
-          <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm font-bold">
-            <div className="flex items-center gap-2">
+        {/* Compact Progress Steps (Clean 2-Step QR-First Flow) */}
+        <div className="flex justify-center mb-3 sm:mb-5">
+          <div className="flex items-center gap-2 sm:gap-4 text-[11px] sm:text-sm font-bold">
+            <div className="flex items-center gap-1.5">
               <span
-                className={`flex items-center justify-center w-8 h-8 rounded-full border transition-all ${
+                className={`flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-full border text-xs ${
                   step >= 2
                     ? 'bg-[var(--accent)] text-white border-[var(--border)] shadow-xs'
                     : 'bg-[var(--bg-secondary-btn)] text-[var(--text-muted)] border-[var(--border-light)]'
@@ -666,12 +689,12 @@ export default function CheckoutClient({
               >
                 1
               </span>
-              <span className="text-[var(--text-primary)]">สแกนจ่าย & แนบสลิป</span>
+              <span className="text-[var(--text-primary)] whitespace-nowrap">สแกนจ่าย & แนบสลิป</span>
             </div>
-            <div className={`h-1 w-8 sm:w-12 rounded-full ${step >= 3 ? 'bg-emerald-500' : 'bg-[var(--border-light)]'}`}></div>
-            <div className="flex items-center gap-2">
+            <div className={`h-1 w-6 sm:w-10 rounded-full ${step >= 3 ? 'bg-emerald-500' : 'bg-[var(--border-light)]'}`}></div>
+            <div className="flex items-center gap-1.5">
               <span
-                className={`flex items-center justify-center w-8 h-8 rounded-full border transition-all ${
+                className={`flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-full border text-xs ${
                   step >= 3
                     ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
                     : 'bg-[var(--bg-secondary-btn)] text-[var(--text-muted)] border-[var(--border-light)]'
@@ -679,14 +702,14 @@ export default function CheckoutClient({
               >
                 2
               </span>
-              <span className={step >= 3 ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--text-muted)]'}>
+              <span className={`whitespace-nowrap ${step >= 3 ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--text-muted)]'}`}>
                 AI ตรวจสลิป & เปิดสิทธิ์
               </span>
             </div>
           </div>
         </div>
 
-        <div className="puppap-card p-6 sm:p-10 shadow-xl border-2 border-[var(--border)]">
+        <div className="puppap-card p-3.5 sm:p-8 shadow-xl border-2 border-[var(--border)]">
           {/* STEP 1: สรุปคำสั่งซื้อ */}
           {step === 1 && (
             <div className="space-y-6">
@@ -804,89 +827,71 @@ export default function CheckoutClient({
             </div>
           )}
 
-          {/* STEP 2: โอนเงิน & อัปโหลดสลิป */}
+          {/* STEP 2: โอนเงิน & อัปโหลดสลิป (QR-First Above-the-Fold Layout) */}
           {step === 2 && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between border-b border-[var(--border-light)] pb-4">
-                <h2 className="text-xl sm:text-2xl font-black text-[var(--text-primary)] flex items-center gap-2">
+            <div className="space-y-3 sm:space-y-5">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-light)] pb-2.5">
+                <h1 className="text-base sm:text-2xl font-black text-[var(--text-primary)] flex items-center gap-1.5">
                   <span>ชำระเงินด้วยพร้อมเพย์ QR</span>
-                </h2>
+                </h1>
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="text-xs font-bold text-[var(--accent)] hover:underline"
+                  className="text-xs font-bold text-[var(--accent)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  ดูรายละเอียดสินค้า
+                  ดูรายละเอียด
                 </button>
               </div>
 
-              {/* Compact Order Summary Strip with Click-to-Zoom Poster */}
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--bg-deep)] border-2 border-[var(--border-accent)]/60 flex items-center gap-3.5 sm:gap-4 shadow-xs">
-                {isCourse ? (
-                  <CoursePosterLightbox
-                    src={posterImage || '/images/poster-course-tiktok-ai.jpg'}
-                    compact={true}
-                    hideEnrollCta={true}
-                    className="w-16 h-20 sm:w-20 sm:h-24 shrink-0"
-                  />
-                ) : posterImage ? (
-                  <div className="w-16 h-20 sm:w-20 sm:h-24 rounded-xl overflow-hidden border border-[var(--border)] shrink-0 bg-black/10">
-                    <img src={posterImage} alt={tool.name} className="w-full h-full object-cover" />
-                  </div>
-                ) : (
-                  <div className="w-16 h-16 rounded-xl bg-[var(--bg-card)] border border-[var(--border)] flex items-center justify-center text-3xl shrink-0">
-                    {tool.icon || '🎓'}
-                  </div>
-                )}
+              {/* Compact 1-Row Product Summary Strip (56px thumb + title + price) */}
+              <div className="p-2.5 sm:p-3 rounded-xl bg-[var(--bg-deep)] border border-[var(--border-accent)]/60 flex items-center gap-3 shadow-2xs">
+                <div className="w-14 h-14 rounded-xl overflow-hidden border border-[var(--border)] shrink-0 bg-stone-950 flex items-center justify-center">
+                  {posterImage || tool.slug ? (
+                    <img
+                      src={isAllInOne ? (posterImage || '/images/logo-puppap-ai.png') : `/images/thumbs/${tool.slug}.webp`}
+                      onError={(e) => {
+                        const el = e.currentTarget;
+                        const fallback = posterImage || '/images/logo-puppap-ai.png';
+                        if (el.src !== fallback) el.src = fallback;
+                      }}
+                      alt={tool.name}
+                      width={56}
+                      height={56}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-2xl">{tool.icon || '🎓'}</span>
+                  )}
+                </div>
 
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black puppap-badge-flash">
-                      🔥 ลด {priceInfo.discountPercent}%
-                    </span>
-                    <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                      ✅ สิทธิ์ตลอดชีพ
-                    </span>
-                  </div>
-                  <h3 className="text-sm sm:text-base font-black text-[var(--text-primary)] truncate mt-0.5">
+                  <div className="text-xs sm:text-sm font-black text-[var(--text-primary)] truncate">
                     {tool.name}
-                  </h3>
-                  <div className="flex items-baseline gap-2 mt-1 flex-wrap">
-                    <span className="text-2xl sm:text-3xl font-black text-[var(--accent)] leading-none">
-                      ฿{displayPrice}
-                    </span>
-                    <span className="text-xs text-[var(--text-muted)] line-through font-semibold">
-                      ปกติ ฿{priceInfo.formattedOriginal}
-                    </span>
-                    <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400">
-                      (ประหยัด ฿{priceInfo.savingsFormatted})
-                    </span>
                   </div>
-                  {isAllInOne ? (
-                    <div className="mt-1.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
-                      👑 ปลดล็อกครบทุกอย่าง: คอร์สเรียน 22 บท + เครื่องมือ AI ทั้งหมดทุกตัว + อัปเดตเครื่องมือใหม่ในอนาคต
-                    </div>
-                  ) : isBundleItem && (
-                    <div className="mt-1.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
-                      🎁 แถมครบชุด 3 รายการ: คอร์สเรียน 22 บท + Fashion Studio AI + UGC Product AI
+                  <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 truncate mt-0.5">
+                    {isAllInOne
+                      ? '👑 เหมาครบทุกคอร์ส + เครื่องมือ AI ตลอดชีพ'
+                      : isBundleItem
+                        ? '🎁 แถมครบ 3 รายการ · สิทธิ์ตลอดชีพ'
+                        : '✅ สิทธิ์ใช้งานตลอดชีพ ไม่มีรายเดือน'}
+                  </div>
+                </div>
+
+                <div className="text-right shrink-0">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--accent)] leading-none" data-testid="checkout-summary-price">
+                    ฿{displayPrice}
+                  </div>
+                  {priceInfo.hasPrice && priceInfo.discountPercent > 0 && (
+                    <div className="text-[10px] text-[var(--text-muted)] line-through font-semibold mt-0.5">
+                      ฿{priceInfo.formattedOriginal}
                     </div>
                   )}
                 </div>
               </div>
 
-              {!isAllInOne && (
-                <AllInOneUpsellBanner
-                  variant="compact"
-                  tools={allTools}
-                  currentToolSlug={tool.slug}
-                  dismissPersistence="tab"
-                  source="checkout_page"
-                />
-              )}
-
               {orderStatus === 'rejected' && (
-                <div className="p-4 rounded-xl bg-red-500/15 border-2 border-red-500/40 text-left space-y-1">
-                  <div className="text-sm font-black text-red-600 dark:text-red-400 flex items-center gap-1.5">
+                <div className="p-3.5 rounded-xl bg-red-500/15 border-2 border-red-500/40 text-left space-y-1">
+                  <div className="text-xs sm:text-sm font-black text-red-600 dark:text-red-400 flex items-center gap-1.5">
                     <span>⚠️</span>
                     <span>สลิปก่อนหน้านี้ไม่ผ่านการตรวจสอบ กรุณาแนบรูปสลิปใหม่อีกครั้งครับ</span>
                   </div>
@@ -898,51 +903,59 @@ export default function CheckoutClient({
                 </div>
               )}
 
-              {/* Dynamic Thai PromptPay QR Code Card - Locks Exact Amount Automatically */}
-              <div className="p-4 sm:p-6 rounded-2xl bg-[var(--bg-deep)] border-2 border-[var(--border)] space-y-4 shadow-sm text-center">
+              {/* Dynamic Thai PromptPay QR Code Card - Positioned Above the Fold on Mobile */}
+              <div className="p-3 sm:p-5 rounded-2xl bg-[var(--bg-deep)] border-2 border-[var(--border)] space-y-3 shadow-sm text-center" data-testid="checkout-qr-card">
                 {/* Official Thai QR Payment Header Banner */}
-                <div className="max-w-xs mx-auto rounded-2xl overflow-hidden border-2 border-[#113566]/30 bg-white shadow-lg">
-                  <div className="bg-[#113566] text-white py-2.5 px-4 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">🇹🇭</span>
-                      <span className="font-black tracking-wide text-sm sm:text-base">
+                <div className="max-w-[268px] sm:max-w-xs mx-auto rounded-2xl overflow-hidden border-2 border-[#113566]/30 bg-white shadow-lg">
+                  <div className="bg-[#113566] text-white py-2 px-3.5 flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-base">🇹🇭</span>
+                      <span className="font-black tracking-wide text-xs sm:text-sm">
                         THAI QR PAYMENT
                       </span>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-white/15 text-[11px] font-bold tracking-wider">
+                    <span className="px-2 py-0.5 rounded bg-white/15 text-[10px] font-bold tracking-wider">
                       PromptPay
                     </span>
                   </div>
 
                   {/* QR Code Image Container (Server PNG for reliable long-press Save in Messenger/LINE/Safari) */}
-                  <div className="p-4 sm:p-5 flex flex-col items-center bg-white">
+                  <div className="p-3 sm:p-4 flex flex-col items-center bg-white">
                     {!qrServerFailed ? (
                       <img
                         src={`/api/checkout/qr/${encodeURIComponent(tool.slug)}`}
                         alt={`PromptPay QR ${displayPrice} THB`}
+                        width={208}
+                        height={208}
+                        fetchPriority="high"
+                        decoding="async"
                         onError={() => setQrServerFailed(true)}
-                        className="w-52 h-52 sm:w-56 sm:h-56 object-contain"
+                        data-testid="checkout-qr-img"
+                        className="w-44 h-44 sm:w-52 sm:h-52 object-contain"
                       />
                     ) : qrDataUrl ? (
                       <img
                         src={qrDataUrl}
                         alt={`PromptPay QR ${displayPrice} THB`}
-                        className="w-52 h-52 sm:w-56 sm:h-56 object-contain select-all"
+                        width={208}
+                        height={208}
+                        data-testid="checkout-qr-img"
+                        className="w-44 h-44 sm:w-52 sm:h-52 object-contain select-all"
                       />
                     ) : (
-                      <div className="w-52 h-52 sm:w-56 sm:h-56 flex items-center justify-center text-slate-400 text-xs font-semibold">
+                      <div className="w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center text-slate-400 text-xs font-semibold">
                         กำลังสร้าง QR Code...
                       </div>
                     )}
 
-                    <div className="mt-2 pt-2 border-t border-slate-200 w-full text-center space-y-0.5">
-                      <div className="text-xs font-bold text-slate-500">
-                        สแกนจ่ายได้ทุกแอปธนาคาร (ล็อกยอดอัตโนมัติ)
+                    <div className="mt-1.5 pt-1.5 border-t border-slate-200 w-full text-center space-y-0.5">
+                      <div className="text-[11px] font-bold text-slate-500">
+                        สแกนจ่ายได้ทุกแอปธนาคาร · ล็อกยอด ฿{displayPrice}.00
                       </div>
-                      <div className="text-base font-black text-slate-900">
+                      <div className="text-sm sm:text-base font-black text-slate-900">
                         {PROMPTPAY_RECEIVER_NAME}
                       </div>
-                      <div className="text-xs font-mono font-bold text-slate-600">
+                      <div className="text-[11px] font-mono font-bold text-slate-600">
                         พร้อมเพย์: {PROMPTPAY_DISPLAY}
                       </div>
                     </div>
@@ -950,48 +963,27 @@ export default function CheckoutClient({
                 </div>
 
                 {inApp.isInApp && (
-                  <div className="max-w-md mx-auto px-3.5 py-2 rounded-xl bg-sky-500/15 border border-sky-500/35 text-xs text-[var(--text-primary)] leading-relaxed">
+                  <div className="max-w-md mx-auto px-3 py-2 rounded-xl bg-sky-500/15 border border-sky-500/35 text-xs text-[var(--text-primary)] leading-relaxed">
                     📱 <strong>ทิปสำหรับมือถือในแอปแชท:</strong> แตะค้างที่รูป QR ด้านบนแล้วเลือก{' '}
                     <strong>&quot;บันทึกรูปภาพ&quot;</strong> (หรือแคปหน้าจอ) จากนั้นเปิดแอปธนาคารสแกนจากคลังรูปได้เลยครับ
                   </div>
                 )}
 
                 {/* Locked Amount Highlight Banner */}
-                <div className="pt-1 flex flex-col items-center gap-1.5">
-                  <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-bold">
+                <div className="flex flex-col items-center gap-1">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-[11px] sm:text-xs font-bold">
                     <span>🔒</span>
-                    <span>ล็อกยอดโอนอัตโนมัติ (สแกนแล้วกดโอนได้ทันที ไม่ต้องกรอกตัวเลข)</span>
-                  </div>
-                  <div className="flex items-center justify-center gap-2.5 flex-wrap pt-1">
-                    {priceInfo.hasPrice && (
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs sm:text-sm text-[var(--text-muted)] line-through font-semibold">
-                          ปกติ ฿{priceInfo.formattedOriginal}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-black">
-                          ลด {priceInfo.discountPercent}%
-                        </span>
-                      </div>
-                    )}
-                    <span className="text-base sm:text-lg font-bold text-[var(--text-secondary)]">
-                      💰 ยอดชำระ:
-                    </span>
-                    <span className="text-2xl sm:text-3xl font-black text-[var(--accent)]">
-                      ฿{displayPrice}.00
-                    </span>
-                    <span className="text-sm font-semibold text-[var(--text-secondary)]">
-                      บาท
-                    </span>
+                    <span>ล็อกยอดโอน ฿{displayPrice}.00 อัตโนมัติ (สแกนแล้วกดโอนได้ทันที)</span>
                   </div>
                 </div>
 
                 {/* Action Buttons: Save QR Image (for mobile users) + Copy PromptPay Number */}
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-0.5">
                   <button
                     type="button"
                     onClick={handleDownloadQrCard}
                     disabled={!qrDataUrl || downloadingQr}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-[#113566] hover:bg-[#1a498b] text-white shadow-md transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50"
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-[#113566] hover:bg-[#1a498b] text-white shadow-md transition-transform flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 cursor-pointer"
                   >
                     <span>💾</span>
                     <span>{downloadingQr ? 'กำลังบันทึกรูป...' : 'บันทึกรูป QR ลงมือถือ'}</span>
@@ -1000,7 +992,7 @@ export default function CheckoutClient({
                   <button
                     type="button"
                     onClick={handleCopyAccount}
-                    className={`w-full sm:w-auto px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5 border ${
+                    className={`w-full sm:w-auto px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-transform flex items-center justify-center gap-1.5 border cursor-pointer ${
                       copied
                         ? 'bg-emerald-500 text-white border-emerald-500'
                         : 'bg-[var(--bg-primary)] hover:border-[var(--accent)] text-[var(--text-primary)] border-[var(--border)]'
@@ -1013,6 +1005,38 @@ export default function CheckoutClient({
                   </button>
                 </div>
               </div>
+
+              {/* Below-QR Collapsible 1-Line All-in-One ฿999 Upsell Teaser */}
+              {!isAllInOne && !upsellPricing.isEmpty && (
+                <div className="rounded-2xl border-2 border-amber-400/70 bg-amber-500/10 overflow-hidden" data-testid="checkout-below-qr-upsell">
+                  <button
+                    type="button"
+                    onClick={() => setUpsellExpanded((prev) => !prev)}
+                    aria-expanded={upsellExpanded}
+                    data-testid="checkout-upsell-toggle"
+                    className="w-full px-3.5 py-3 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-amber-500/15 transition-colors"
+                  >
+                    <span className="text-xs sm:text-sm font-black text-amber-900 dark:text-amber-300 leading-snug">
+                      👑 หรืออัปเกรดเหมา ฿{upsellPricing.packagePriceFormatted} ได้ครบ {upsellPricing.itemCount} รายการ (ประหยัด ฿{upsellPricing.savingsFormatted})
+                    </span>
+                    <span className="text-xs font-extrabold text-[var(--accent)] shrink-0 whitespace-nowrap">
+                      {upsellExpanded ? 'ซ่อน ▴' : 'ดูความคุ้ม ▾'}
+                    </span>
+                  </button>
+
+                  {upsellExpanded && (
+                    <div className="p-3 pt-1 border-t border-amber-400/40 space-y-2">
+                      <AllInOneUpsellBanner
+                        variant="compact"
+                        tools={allTools}
+                        currentToolSlug={tool.slug}
+                        dismissPersistence="none"
+                        source="checkout_page"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Slip Upload Area (Guest CTA -> Gmail Login | Logged-In -> Direct Upload) */}
               <div ref={slipSectionRef} id="slip-upload-section" className="space-y-3">
