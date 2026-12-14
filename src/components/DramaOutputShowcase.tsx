@@ -1502,41 +1502,46 @@ export default function DramaOutputShowcase({
 
             {/* Bottom Conversion Strip Inside Showcase */}
             {!isUnlocked && (
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-rose-500/15 to-amber-500/15 border border-amber-400/50 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="text-center sm:text-left space-y-0.5">
-                  <div className="text-xs sm:text-sm font-bold text-amber-200">
+              <div
+                data-testid="showcase-cta-strip"
+                className={`p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-rose-500/15 to-amber-500/15 border border-amber-400/50 flex flex-col gap-3 ${
+                  enableStudioTabs ? '' : 'xl:flex-row xl:items-center xl:justify-between'
+                }`}
+              >
+                <div className={`min-w-0 flex-1 space-y-1 ${enableStudioTabs ? 'text-left' : 'text-center xl:text-left'}`}>
+                  <div className="text-xs sm:text-sm font-bold text-amber-200 leading-snug">
                     {meta.ctaHeadline}
                   </div>
-                  <div className="text-[11px] text-stone-300">
+                  <div className="text-[11px] sm:text-xs text-stone-300 leading-relaxed">
                     ปลดล็อกครั้งเดียวใช้งานได้ตลอดชีพ หรือเลือกแพ็กเหมาๆ 999 ได้ครบทุกโปรแกรมในเว็บ
                   </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto">
-                  {enableStudioTabs ? (
-                    <>
-                      <Link
-                        href={`/tool/${currentStudio}`}
-                        className="puppap-btn-primary px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-center whitespace-nowrap shadow-md"
-                      >
-                        📖 ดูรายละเอียด {meta.toolName} (฿{resolvedPrice}) →
-                      </Link>
-                      <Link
-                        href="/checkout/puppap-all-in-one"
-                        className="puppap-gold-cta-animated px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-center whitespace-nowrap shadow-lg"
-                      >
-                        👑 เหมาครบทุกตัว ฿999 →
-                      </Link>
-                    </>
-                  ) : (
+                {enableStudioTabs ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
+                    <Link
+                      href={`/tool/${currentStudio}`}
+                      className="puppap-btn-primary px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-center flex items-center justify-center gap-1.5 shadow-md leading-snug"
+                    >
+                      <span>📖 ดูรายละเอียด {meta.toolName} (฿{resolvedPrice}) →</span>
+                    </Link>
+                    <Link
+                      href="/checkout/puppap-all-in-one"
+                      className="puppap-gold-cta-animated px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-center flex items-center justify-center gap-1.5 shadow-lg leading-snug"
+                    >
+                      <span>👑 เหมาครบทุกตัว ฿999 →</span>
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="flex items-stretch shrink-0 w-full xl:w-auto">
                     <Link
                       href={resolvedCheckoutHref}
-                      className="puppap-btn-primary puppap-cta-animated flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-center whitespace-nowrap shadow-lg"
+                      className="puppap-btn-primary puppap-cta-animated flex-1 xl:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-center whitespace-nowrap shadow-lg"
                     >
                       🛒 ซื้อเครื่องมือนี้ ฿{resolvedPrice} →
                     </Link>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
