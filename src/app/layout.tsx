@@ -73,7 +73,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${promptFont.className} min-h-screen antialiased`}>
+      <body className={`${promptFont.className} min-h-screen antialiased pb-24 sm:pb-20`}>
         <NavigationProgress />
         {children}
         <FloatingPromoWidgetLoader />
