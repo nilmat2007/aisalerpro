@@ -10,7 +10,6 @@ import {
   hasMarketingConsent,
   sendFirstPartyTrackBeacon,
 } from '@/lib/meta-pixel';
-import PdpaConsentBanner from '@/components/PdpaConsentBanner';
 
 function MetaPixelRouteTracker({ hasConsent }: { hasConsent: boolean }) {
   const pathname = usePathname();
@@ -91,7 +90,6 @@ export default function MetaPixel() {
       <Suspense fallback={null}>
         <MetaPixelRouteTracker hasConsent={hasConsent} />
       </Suspense>
-      <PdpaConsentBanner />
     </>
   );
 }
