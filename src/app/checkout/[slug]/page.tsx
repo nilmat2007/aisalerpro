@@ -1,3 +1,4 @@
+import { preload } from 'react-dom'
 import { createClient } from '@/lib/supabase/server'
 import { supabase as supabaseAdmin } from '@/lib/supabase'
 import { redirect } from 'next/navigation'
@@ -141,6 +142,13 @@ export default async function CheckoutPage(props: { params: Promise<{ slug: stri
     hasAccess: alreadyOwned,
     isTrial: false,
   })
+
+  if (!alreadyOwned && initialOrder?.status !== 'pending') {
+    preload(`/api/checkout/qr/${encodeURIComponent(sanitizedTool.slug)}`, {
+      as: 'image',
+      fetchPriority: 'high',
+    })
+  }
 
   return (
     <CheckoutClient

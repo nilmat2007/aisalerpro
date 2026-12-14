@@ -487,11 +487,20 @@ a[data-nav-loading="true"] {
   animation-play-state: paused !important;
 }
 
-/* Disable heavy pseudo-element shimmer sweep on small mobile screens */
+/* Disable heavy pseudo-element shimmer sweep & decorative infinite animations on mobile */
 @media (max-width: 767px) {
   .puppap-cta-animated::after,
   .puppap-gold-cta-animated::after {
     display: none;
+  }
+  /* Keep primary CTA button heartbeat; pause decorative infinite loops on mobile for lower TBT */
+  .puppap-badge-flash,
+  .puppap-arrow-nudge,
+  .puppap-gold-cta-animated,
+  .animate-pulse,
+  .animate-bounce,
+  .animate-ping {
+    animation: none !important;
   }
 }
 
@@ -501,7 +510,12 @@ a[data-nav-loading="true"] {
   .puppap-gold-cta-animated,
   .puppap-gold-cta-animated::after,
   .puppap-badge-flash,
-  .puppap-arrow-nudge {
+  .puppap-arrow-nudge,
+  .animate-pulse,
+  .animate-bounce,
+  .animate-ping,
+  .animate-fade-in {
     animation: none !important;
+    transition: none !important;
   }
 }
