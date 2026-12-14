@@ -7,6 +7,9 @@ import { formatToolUpdateDate } from '@/lib/date-utils';
 import ThemeToggle from '@/components/ThemeToggle';
 import AllInOneUpsellBanner from '@/components/AllInOneUpsellBanner';
 import DramaOutputShowcase, { hasToolOutputShowcase } from '@/components/DramaOutputShowcase';
+import ToolDemoWalkthroughVideo, {
+  hasToolDemoWalkthrough,
+} from '@/components/ToolDemoWalkthroughVideo';
 import { getPriceInfo } from '@/lib/price-utils';
 import { getToolFlowLink, getToolTutorialEmbedUrl } from '@/lib/sanitize-tool';
 
@@ -239,9 +242,21 @@ export default function ToolGuideClient({
           })()}
         </div>
 
+        {/* 🎥 Pre-Purchase Usage Walkthrough Video (puppap-drama) */}
+        {hasToolDemoWalkthrough(slug) && (
+          <div className="mt-7 w-full">
+            <ToolDemoWalkthroughVideo
+              toolSlug={slug}
+              isUnlocked={isUnlocked}
+              priceFormatted={priceInfo.formattedPrice}
+              checkoutHref={`/checkout/${slug}`}
+            />
+          </div>
+        )}
+
         {/* 🎬 Real Output Cinema Stage (puppap-drama, puppap-talking-3d, puppap-renovate) */}
         {hasToolOutputShowcase(slug) && (
-          <div className="mt-8 w-full">
+          <div id="tool-output-showcase" className="mt-7 w-full scroll-mt-6">
             <DramaOutputShowcase
               toolSlug={slug}
               isUnlocked={isUnlocked}
