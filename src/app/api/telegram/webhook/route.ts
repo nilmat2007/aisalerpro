@@ -4,7 +4,7 @@ import { sendTelegram, answerCallback, editMessage } from '@/lib/telegram'
 import { sendEmail, buildTrialFollowUpEmail, buildOrderApprovedEmail, buildOrderRejectedEmail } from '@/lib/email'
 import { processTrialFollowUps } from '@/lib/trial-followup'
 import { broadcastFBSmart } from '@/lib/facebook'
-import { approveOrderAndGrantBundle, isAllInOneSlug, revokeCourseBundleEntitlements } from '@/lib/course-bundle'
+import { approveOrderAndGrantBundle, COURSE_LESSON_COUNT, isAllInOneSlug, revokeCourseBundleEntitlements } from '@/lib/course-bundle'
 
 export async function POST(request: Request) {
   try {
@@ -411,7 +411,7 @@ async function handleApproveOrder(
   // Update message
   const toolName = (order as any).tools?.name || 'ไม่ระบุ'
   const bundleNote = isAllInOneOrder
-    ? `\n👑 <b>ปลดล็อกครบทุกอย่าง (คอร์สเรียน 22 บท + เครื่องมือ AI ทั้งหมด)</b>`
+    ? `\n👑 <b>ปลดล็อกครบทุกอย่าง (คอร์สเรียน ${COURSE_LESSON_COUNT} บท + เครื่องมือ AI ทั้งหมด)</b>`
     : grantRes.is_bundle
     ? `\n🎁 <b>ปลดล็อกครบชุด 3 รายการ (คอร์ส + 2 AI Tools)</b>`
     : ''

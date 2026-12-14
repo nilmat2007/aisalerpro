@@ -181,7 +181,7 @@ function LoginContent() {
 
         <Link
           href={checkoutSlug ? `/checkout/${checkoutSlug}` : '/store'}
-          className="text-[var(--accent)] hover:underline transition-colors text-sm font-bold"
+          className="text-[var(--accent-text)] hover:underline transition-colors text-sm font-bold"
         >
           {checkoutSlug ? '← กลับไปหน้าคิวอาร์โค้ดชำระเงิน' : 'ดูรายละเอียดเครื่องมือ →'}
         </Link>

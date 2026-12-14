@@ -44,7 +44,7 @@ describe('All-in-One ฿799 HTML Visual Layer & Global Floating Promo Suite', ()
 
     it('formats short visual titles cleanly and strips brand prefixes for future tools', () => {
       expect(getShortVisualTitle({ slug: 'tiktok-ai-affiliate', name: 'คอร์ส' })).toBe(
-        'คอร์สเรียน 22 บท'
+        'คอร์สเรียน 23 บท'
       );
       expect(getShortVisualTitle({ slug: 'pup-podcast-studio', name: 'Podcast' })).toBe(
         'พอดแคสต์ เล่าเรื่อง'

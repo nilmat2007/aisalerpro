@@ -1,9 +1,9 @@
+import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { supabase as supabaseAdmin } from '@/lib/supabase'
 import { redirect } from 'next/navigation'
 import ToolGuideClient from './ToolGuideClient'
 import {
-  PUBLIC_TOOL_SELECT_COLUMNS,
   sanitizeToolForPublic,
   getToolFlowLink,
   getToolTrialFlowLink,
@@ -14,8 +14,49 @@ import {
   attemptCourseBundleHeal,
 } from '@/lib/course-bundle'
 import { isAdminBypassActiveForEmail } from '@/lib/ai-slip-config'
+import { getToolBySlug, getAllPublicToolsForShowcase } from '@/lib/tool-queries'
+import { getSanitizedGuideSections } from '@/lib/guide-data'
+import { summarizeToolMetaDescription } from '@/lib/tool-description'
 
 export const dynamic = 'force-dynamic'
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await params
+  const tool = await getToolBySlug(slug)
+
+  if (!tool) {
+    const title = 'เครื่องมือ AI | PUP PAP AI'
+    const description = 'รายละเอียดและคู่มือการใช้งานเครื่องมือ AI จาก PUP PAP AI'
+    return {
+      title,
+      description,
+      openGraph: { title, description, type: 'website', url: `/tool/${slug}` },
+    }
+  }
+
+  const title = `${tool.name} | PUP PAP AI`
+  const description = summarizeToolMetaDescription(tool.description, tool.name, 155)
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+      url: `/tool/${tool.slug}`,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+    },
+  }
+}
 
 export default async function ToolPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -28,13 +69,10 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
   }
 
   const supabase = await createClient()
-  const [{ data: { user } }, { data: tool }] = await Promise.all([
+  const [{ data: { user } }, tool, initialAllTools] = await Promise.all([
     supabase.auth.getUser(),
-    supabase
-      .from('tools')
-      .select(PUBLIC_TOOL_SELECT_COLUMNS)
-      .eq('slug', slug)
-      .single(),
+    getToolBySlug(slug),
+    getAllPublicToolsForShowcase(),
   ])
 
   if (!tool) {
@@ -142,6 +180,8 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
     isTrial,
   })
 
+  const initialGuides = await getSanitizedGuideSections(tool.id).catch(() => [])
+
   return (
     <ToolGuideClient
       slug={slug}
@@ -152,6 +192,9 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
       trialFlowUrl={getToolTrialFlowLink(sanitizedTool)}
       initialFlowUrl={getToolFlowLink(sanitizedTool)}
       initialTutorialVideoUrl={sanitizedTool.demo_video_url ? String(sanitizedTool.demo_video_url) : ''}
+      initialTool={sanitizedTool}
+      initialGuides={initialGuides}
+      initialAllTools={initialAllTools}
     />
   )
 }

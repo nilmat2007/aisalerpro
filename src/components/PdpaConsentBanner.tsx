@@ -25,36 +25,37 @@ export default function PdpaConsentBanner() {
     <div
       role="region"
       aria-label="การตั้งค่าคุกกี้และความเป็นส่วนตัว (PDPA)"
-      className="fixed bottom-20 sm:bottom-4 left-3 right-3 sm:left-4 sm:right-auto sm:max-w-md z-50 puppap-card p-3.5 sm:p-4 border-2 border-[var(--border)] bg-[var(--bg-card)]/95 backdrop-blur-md shadow-2xl animate-fade-in"
+      data-testid="pdpa-consent-banner"
+      className="pointer-events-auto w-full sm:max-w-xl sm:mr-auto puppap-card px-3 py-2.5 sm:px-4 sm:py-3 border-2 border-[var(--border)] bg-[var(--bg-card)]/96 backdrop-blur-md shadow-xl animate-fade-in"
     >
-      <div className="space-y-2.5">
-        <div className="flex items-start gap-2.5">
-          <span className="text-lg shrink-0" aria-hidden="true">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+        <div className="flex items-start gap-2 min-w-0">
+          <span className="text-base shrink-0 leading-snug" aria-hidden="true">
             🍪
           </span>
-          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-            เว็บไซต์นี้ใช้คุกกี้เพื่อพัฒนาประสบการณ์การใช้งานและวัดผลโฆษณาตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล (PDPA){' '}
+          <p className="text-[11px] sm:text-xs text-[var(--text-secondary)] leading-snug">
+            เว็บใช้คุกกี้เพื่อพัฒนาประสบการณ์และวัดผลตาม PDPA{' '}
             <Link
               href="/privacy"
-              className="text-[var(--accent)] font-bold underline hover:opacity-80"
+              className="text-[var(--accent-text)] font-bold underline hover:opacity-80 whitespace-nowrap"
             >
-              อ่านนโยบายความเป็นส่วนตัว
+              นโยบายความเป็นส่วนตัว
             </Link>
           </p>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-1">
+        <div className="flex items-center justify-end gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => handleChoice(false)}
-            className="puppap-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer"
+            className="puppap-btn-secondary min-h-[34px] px-2.5 py-1 text-[11px] sm:text-xs font-semibold cursor-pointer whitespace-nowrap"
           >
-            เฉพาะคุกกี้ที่จำเป็น
+            เฉพาะจำเป็น
           </button>
           <button
             type="button"
             onClick={() => handleChoice(true)}
-            className="puppap-btn-primary px-3.5 py-1.5 text-xs font-bold cursor-pointer shadow-xs"
+            className="puppap-btn-primary min-h-[34px] px-3 py-1 text-[11px] sm:text-xs font-bold cursor-pointer shadow-xs whitespace-nowrap"
           >
             ยอมรับทั้งหมด
           </button>

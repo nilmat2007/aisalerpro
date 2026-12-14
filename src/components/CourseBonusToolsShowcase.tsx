@@ -89,7 +89,7 @@ export default function CourseBonusToolsShowcase({
                 </span>
               </div>
 
-              <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent)] truncate mt-1 transition-colors">
+              <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-text)] truncate mt-1 transition-colors">
                 {tool.name}
               </div>
 
@@ -101,7 +101,7 @@ export default function CourseBonusToolsShowcase({
             </div>
 
             <span
-              className="text-xs font-bold text-[var(--text-muted)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 transition-all shrink-0 pr-0.5"
+              className="text-xs font-bold text-[var(--text-muted)] group-hover:text-[var(--accent-text)] group-hover:translate-x-0.5 transition-all shrink-0 pr-0.5"
               aria-hidden="true"
             >
               ↗

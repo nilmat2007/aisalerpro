@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { supabase as supabaseAdmin } from '@/lib/supabase'
 import Link from 'next/link'
+import { preload } from 'react-dom'
 import DashboardClient from './DashboardClient'
 import { formatToolUpdateDate } from '@/lib/date-utils'
 import ThemeToggle from '@/components/ThemeToggle'
@@ -8,9 +9,11 @@ import FlowToolCard from '@/components/FlowToolCard'
 import CourseHeroVideo from '@/components/CourseHeroVideo'
 import CourseCoreHighlights from '@/components/CourseCoreHighlights'
 import CourseBonusToolsShowcase from '@/components/CourseBonusToolsShowcase'
-import Lesson21PreviewPlayer from '@/components/Lesson21PreviewPlayer'
-import AllInOneUpsellBanner from '@/components/AllInOneUpsellBanner'
-import DramaOutputShowcase from '@/components/DramaOutputShowcase'
+import {
+  DeferredAllInOneUpsellBanner as AllInOneUpsellBanner,
+  DeferredDramaOutputShowcase,
+  DeferredLesson21PreviewPlayer,
+} from '@/components/DeferredBelowFold'
 import { getPriceInfo } from '@/lib/price-utils'
 import {
   PUBLIC_TOOL_SELECT_COLUMNS,
@@ -18,6 +21,7 @@ import {
   type Tool,
 } from '@/lib/sanitize-tool'
 import {
+  COURSE_LESSON_COUNT,
   resolveUserBundleAccess,
   attemptCourseBundleHeal,
 } from '@/lib/course-bundle'
@@ -30,6 +34,10 @@ export default async function HomePage() {
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) {
+    preload('/images/course-hero-intro-poster.webp', {
+      as: 'image',
+      fetchPriority: 'high',
+    })
     // Landing Page (Parallelized queries)
     const [{ data: rawAllTools }, { data: settings }] = await Promise.all([
       supabase.from('tools').select(PUBLIC_TOOL_SELECT_COLUMNS).order('sort_order'),
@@ -54,93 +62,102 @@ export default async function HomePage() {
     return (
       <div className="min-h-screen text-[var(--text-primary)] font-sans flex flex-col items-center transition-colors duration-200">
         
-        {/* Top Navigation Bar สไตล์โมเดิร์นมาตรฐานสากล (Responsive 2-Row Mobile / 1-Row Desktop) */}
-        <header className="w-full border-b border-[var(--border-light)] bg-[var(--bg-primary)]/90 backdrop-blur-md sticky top-0 z-50">
-          <div className="max-w-6xl mx-auto px-3.5 sm:px-4 py-2.5 sm:py-3 space-y-2 md:space-y-0">
+        {/* Top Navigation Bar (Sticky 1-Row Top Bar; Mobile Shortcut Row scrolls away cleanly below) */}
+        <header className="w-full border-b border-[var(--border-light)] bg-[var(--bg-primary)]/92 backdrop-blur-md sticky top-0 z-50">
+          <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2 sm:py-2.5">
             <div className="flex items-center justify-between gap-2 sm:gap-4">
               {/* ซ้าย: โลโก้ + ชื่อแบรนด์ (ไม่ตัดบรรทัดทับปุ่มบนมือถือ) */}
-              <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
+              <Link href="/" className="flex items-center gap-2 sm:gap-3 group shrink-0">
                 <img 
                   src={settings?.logo_url || "/images/logo-puppap-ai.png"} 
                   alt="PUP PAP AI Logo" 
-                  className="w-9 h-9 rounded-xl object-cover border-[1.5px] border-[var(--border)] bg-white shadow-sm group-hover:scale-105 transition-transform shrink-0"
+                  width={36}
+                  height={36}
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover border-[1.5px] border-[var(--border)] bg-white shadow-sm group-hover:scale-105 transition-transform shrink-0"
                 />
-                <span className="text-base sm:text-lg md:text-xl font-black text-[var(--text-primary)] tracking-tight whitespace-nowrap">
+                <span className="text-sm sm:text-lg md:text-xl font-black text-[var(--text-primary)] tracking-tight whitespace-nowrap">
                   {settings?.site_name || 'PUP PAP AI'}
                 </span>
               </Link>
 
               {/* ขวา: แคตตาล็อก Flow + คอร์สเรียน (ซ่อนแถวบนในมือถือ ย้ายลงแถวล่างเพื่อไม่ให้เบียดชื่อแบรนด์) */}
-              <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                 <Link 
                   href="/courses" 
-                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--accent)] bg-[var(--bg-deep)] border border-[var(--border-light)] hover:scale-105 transition-transform whitespace-nowrap"
+                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--accent-text)] bg-[var(--bg-deep)] border border-[var(--border-light)] hover:scale-105 transition-transform whitespace-nowrap"
                 >
                   <span>🎓 คอร์สเรียน</span>
                 </Link>
                 <Link 
                   href="/flow-tools" 
-                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--accent)] bg-[var(--accent-dim)] border border-[var(--border-accent)] hover:scale-105 transition-transform whitespace-nowrap"
+                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--accent-text)] bg-[var(--accent-dim)] border border-[var(--border-accent)] hover:scale-105 transition-transform whitespace-nowrap"
                 >
                   <span>✨ แคตตาล็อก Flow</span>
                 </Link>
                 <ThemeToggle variant="segmented" size="sm" />
                 <Link 
                   href="/login" 
-                  className="puppap-btn-primary px-3.5 sm:px-4 py-1.5 rounded-full text-xs md:text-sm shadow-sm whitespace-nowrap shrink-0"
+                  className="puppap-btn-primary min-h-[38px] inline-flex items-center px-3 sm:px-4 py-1.5 rounded-full text-xs md:text-sm shadow-sm whitespace-nowrap shrink-0"
                 >
                   เข้าสู่ระบบ
                 </Link>
               </div>
             </div>
-
-            {/* แถบทางลัดสำหรับมือถือ (แสดงเฉพาะจอ < md เพื่อไม่ให้ปุ่มเบียดซ้อนชื่อแบรนด์) */}
-            <div className="grid grid-cols-2 gap-2 md:hidden pt-1 border-t border-[var(--border-light)]/60">
-              <Link 
-                href="/courses" 
-                className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--text-primary)] bg-[var(--bg-deep)] border border-[var(--border)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
-              >
-                <span>🎓 คอร์สเรียน (฿{coursePrice.formattedPrice})</span>
-              </Link>
-              <Link 
-                href="/flow-tools" 
-                className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--accent)] bg-[var(--accent-dim)] border border-[var(--border-accent)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
-              >
-                <span>✨ แคตตาล็อก Flow</span>
-              </Link>
-            </div>
           </div>
         </header>
 
-        {/* Hero Section กลางหน้า คลีน สบายตา */}
-        <section className="w-full text-center pt-10 md:pt-16 pb-10 px-4 relative overflow-hidden flex flex-col items-center">
+        {/* แถบทางลัดสำหรับมือถือ (Non-Sticky — เลื่อนหายไปพร้อมหน้า ไม่กินพื้นที่จอบนมือถือตอนอ่าน) */}
+        <nav
+          aria-label="ทางลัดเมนูลัดบนมือถือ"
+          className="w-full md:hidden bg-[var(--bg-primary)]/95 border-b border-[var(--border-light)]/70 px-3 py-2"
+        >
+          <div className="max-w-6xl mx-auto grid grid-cols-2 gap-2">
+            <Link 
+              href="/courses" 
+              className="min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--text-primary)] bg-[var(--bg-deep)] border border-[var(--border)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
+            >
+              <span>🎓 คอร์สเรียน (฿{coursePrice.formattedPrice})</span>
+            </Link>
+            <Link 
+              href="/flow-tools" 
+              className="min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--accent-text)] bg-[var(--accent-dim)] border border-[var(--border-accent)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
+            >
+              <span>✨ แคตตาล็อก Flow</span>
+            </Link>
+          </div>
+        </nav>
+
+        {/* Hero Section กลางหน้า คลีน สบายตา (ย่อระยะให้เห็นข้อเสนอ ฿159 ในจอแรก 390x844) */}
+        <section className="w-full text-center pt-5 md:pt-10 pb-6 px-4 relative overflow-hidden flex flex-col items-center">
           
           {/* มาสค็อตหุ่นยนต์ 3D คุณภาพสูง */}
-          <div className="relative group mb-6">
+          <div className="relative group mb-3">
             <img 
               src={settings?.logo_url || "/images/logo-puppap-ai.png"} 
               alt="PUP PAP AI Mascot" 
-              className="w-28 h-28 md:w-36 md:h-36 rounded-3xl object-cover border-[2px] border-[var(--border)] bg-white shadow-xl group-hover:scale-105 transition-transform duration-300"
+              width={96}
+              height={96}
+              className="w-16 h-16 md:w-24 md:h-24 rounded-2xl md:rounded-3xl object-cover border-[2px] border-[var(--border)] bg-white shadow-lg group-hover:scale-105 transition-transform duration-300"
             />
           </div>
           
           {/* หัวข้อและสโลแกน */}
-          <h1 className="text-3xl md:text-5xl font-black mb-3 tracking-tight text-center">
+          <h1 className="text-2xl sm:text-3xl md:text-5xl font-black mb-2 tracking-tight text-center">
             <span className="text-[var(--text-primary)]">
               {settings?.site_name || 'PUP PAP AI'}
             </span>
             <br/>
-            <span className="text-xl md:text-2xl text-[var(--accent)] font-bold tracking-normal block mt-2">
+            <span className="text-lg md:text-2xl text-[var(--accent-text)] font-bold tracking-normal block mt-1.5">
               {settings?.tagline || 'คิดปุ๊บ คลิปปั๊บ ขายได้ทุกแพลตฟอร์ม'}
             </span>
           </h1>
           
-          <p className="text-[var(--text-secondary)] text-sm md:text-base max-w-2xl mx-auto mb-6 text-center leading-relaxed">
+          <p className="text-[var(--text-secondary)] text-sm md:text-base max-w-2xl mx-auto mb-4 text-center leading-relaxed">
             {settings?.description || 'คิดปุ๊บ คลิปปั๊บ สร้างและโพสต์วิดีโอ AI อัตโนมัติ ปักตะกร้าลง TikTok, Facebook Reels, และ Shopee Video'}
           </p>
 
           {/* Platform Pills */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-5">
             <span className="puppap-tab active">
               🎵 TikTok
             </span>
@@ -155,14 +172,20 @@ export default async function HomePage() {
             </span>
           </div>
           
-          <div className="flex items-center gap-3 flex-wrap justify-center">
-            <Link href="/login" className="puppap-btn-primary px-8 py-3.5 rounded-full text-base md:text-lg shadow-md hover:scale-105 active:scale-95 text-center flex items-center gap-2">
-              <span>⚡</span> เข้าสู่ระบบเพื่อใช้งาน
+          <div className="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3 w-full max-w-md sm:max-w-none justify-center">
+            <Link
+              href="/courses"
+              data-testid="home-hero-primary-cta"
+              className="puppap-btn-primary puppap-cta-animated w-full sm:w-auto min-h-[48px] px-6 sm:px-8 py-3 rounded-full text-sm sm:text-base md:text-lg shadow-md hover:scale-105 active:scale-95 text-center inline-flex items-center justify-center gap-2"
+            >
+              <span>🎓 สมัครคอร์ส AI ปักตะกร้า ฿{coursePrice.formattedPrice} →</span>
             </Link>
-            <Link href="/courses" className="puppap-btn-secondary px-6 py-3.5 rounded-full text-base font-bold text-center flex items-center gap-2 hover:scale-105 transition-transform">
-              <span>🎓</span>
-              <span>คอร์สเรียนราคาเปิดตัว ฿{coursePrice.formattedPrice}</span>
-              <span className="text-xs text-[var(--accent)] font-extrabold">(แถมฟรี 2 เครื่องมือ AI มูลค่ารวม ฿598)</span>
+            <Link
+              href="/login"
+              data-testid="home-hero-secondary-cta"
+              className="puppap-btn-secondary w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-center inline-flex items-center justify-center gap-1.5 hover:scale-105 transition-transform"
+            >
+              <span>⚡ เข้าสู่ระบบ (สำหรับลูกค้าเดิม)</span>
             </Link>
           </div>
         </section>
@@ -170,7 +193,7 @@ export default async function HomePage() {
         {/* Featured Course Card with Full Poster + Giant Price + Animated Psychological CTA + Lesson 21 Preview */}
         <div className="max-w-6xl w-full mx-auto px-4 mb-10 space-y-6">
           <div className="puppap-card p-5 sm:p-8 border-2 border-[var(--border-accent)] bg-gradient-to-br from-[var(--bg-card)] via-[var(--bg-deep)] to-[var(--bg-card)] shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
-            {/* ซ้าย (หรือด้านบนบนมือถือ): วิดีโอแนะนำคอร์สแนวตั้ง 9:16 (22 วิ) + ปุ่มซูมดูโปสเตอร์ 22 บทเรียน */}
+            {/* ซ้าย (หรือด้านบนบนมือถือ): วิดีโอแนะนำคอร์สแนวตั้ง 9:16 (22 วิ) + ปุ่มซูมดูโปสเตอร์ {COURSE_LESSON_COUNT} บทเรียน */}
             <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none">
               <CourseHeroVideo
                 pageContext="home"
@@ -190,7 +213,7 @@ export default async function HomePage() {
                     🔥 ราคาเปิดตัว ฿{coursePrice.formattedPrice}
                   </span>
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
-                    💡 ซื้อครั้งเดียวเรียนได้ตลอดชีพ (22 บทเรียน)
+                    💡 ซื้อครั้งเดียวเรียนได้ตลอดชีพ ({COURSE_LESSON_COUNT} บทเรียน)
                   </span>
                 </div>
 
@@ -199,7 +222,7 @@ export default async function HomePage() {
                 </h2>
 
                 <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-                  คู่มือสร้างรายได้แบบจับมือทำ 22 บทเรียนเต็ม วิดีโอแนวนอน 16:9 คมชัด เรียนได้ทุกเพศทุกวัย แม้ไม่เก่งคอมพิวเตอร์ ทำตามได้บนมือถือเครื่องเดียว
+                  คู่มือสร้างรายได้แบบจับมือทำ {COURSE_LESSON_COUNT} บทเรียนเต็ม วิดีโอแนวนอน 16:9 คมชัด เรียนได้ทุกเพศทุกวัย แม้ไม่เก่งคอมพิวเตอร์ ทำตามได้บนมือถือเครื่องเดียว
                 </p>
 
                 {/* Core 8 Outcome-Focused Learning Highlights + “มือใหม่ก็ทำได้บนมือถือเครื่องเดียว” */}
@@ -211,7 +234,7 @@ export default async function HomePage() {
                 <div className="p-4 sm:p-5 rounded-2xl bg-[var(--bg-primary)] border-2 border-[var(--border-accent)] text-center shadow-md relative overflow-hidden">
                   <div className="flex items-center justify-center gap-2.5 flex-wrap">
                     <span className="text-xs sm:text-sm text-[var(--text-secondary)] font-extrabold">
-                      🎁 แถมฟรี 2 เครื่องมือ AI (แยกซื้อชิ้นละ ฿299)
+                      🎁 แถมฟรี 2 เครื่องมือ AI มูลค่ารวม ฿598 (แยกซื้อชิ้นละ ฿299)
                     </span>
                     <span className="px-3 py-0.5 rounded-full bg-rose-600 text-white text-xs sm:text-sm font-black puppap-badge-flash">
                       🔥 ลดพิเศษจากปกติ ฿{coursePrice.formattedOriginal} (ประหยัด ฿{coursePrice.savingsFormatted})
@@ -225,7 +248,7 @@ export default async function HomePage() {
                     <span className="text-xs sm:text-sm font-bold text-[var(--text-secondary)]">
                       เหลือเพียง
                     </span>
-                    <span className="text-5xl sm:text-6xl font-black text-[var(--accent)] tracking-tight leading-none puppap-price-hero">
+                    <span className="text-5xl sm:text-6xl font-black text-[var(--accent-text)] tracking-tight leading-none puppap-price-hero">
                       ฿{coursePrice.formattedPrice}
                     </span>
                     <span className="text-base sm:text-lg font-extrabold text-[var(--text-secondary)]">
@@ -253,8 +276,8 @@ export default async function HomePage() {
                     href="/courses#curriculum" 
                     className="sm:flex-1 min-h-[42px] sm:min-h-[64px] py-2.5 px-4 rounded-2xl border-2 border-[var(--border-accent)] bg-transparent hover:bg-[var(--accent-dim)] text-[var(--text-primary)] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
                   >
-                    <span>📑 ดูสารบัญ 22 บท</span>
-                    <span className="text-[var(--accent)]">→</span>
+                    <span>📑 ดูสารบัญ {COURSE_LESSON_COUNT} บท</span>
+                    <span className="text-[var(--accent-text)]">→</span>
                   </Link>
                 </div>
 
@@ -264,7 +287,7 @@ export default async function HomePage() {
               </div>
             </div>
 
-            {/* Full-Width All-in-One 799 VIP Bundle Upsell Card immediately after ดูสารบัญ 22 บท */}
+            {/* Full-Width All-in-One VIP Bundle Upsell Card (puppap-all-in-one, deferred below fold) */}
             <div className="lg:col-span-12 pt-2 border-t border-[var(--border-light)]/70">
               <AllInOneUpsellBanner
                 variant="hero"
@@ -275,8 +298,8 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* Embedded Lesson 21 ~1-Minute Preview + Adjacent Action Bar */}
-          <Lesson21PreviewPlayer
+          {/* Embedded Lesson 21 ~1-Minute Preview + Adjacent Action Bar (Deferred below fold) */}
+          <DeferredLesson21PreviewPlayer
             hasAccess={false}
             courseSlug="tiktok-ai-affiliate"
             priceFormatted={coursePrice.formattedPrice}
@@ -287,12 +310,12 @@ export default async function HomePage() {
 
         {/* Tools Section */}
         <main className="max-w-6xl w-full mx-auto px-4 py-8 space-y-8">
-          <DramaOutputShowcase enableStudioTabs />
+          <DeferredDramaOutputShowcase enableStudioTabs />
 
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
               <h2 className="text-2xl font-bold flex items-center gap-2.5 text-[var(--text-primary)]">
-                <span className="text-[var(--accent)]">❖</span> เครื่องมือ Flow พร้อมใช้งาน
+                <span className="text-[var(--accent-text)]">❖</span> เครื่องมือ Flow พร้อมใช้งาน
               </h2>
               <p className="text-sm text-[var(--text-secondary)] mt-1">
                 สำหรับลูกค้าที่ซื้อแล้ว กดปุ่ม &quot;เข้าสู่ระบบเพื่อใช้งาน&quot; เพื่อเปิดเครื่องมือของคุณได้ทันที
@@ -300,7 +323,7 @@ export default async function HomePage() {
             </div>
             <Link 
               href="/flow-tools" 
-              className="text-xs text-[var(--accent)] hover:underline font-bold flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--accent-dim)] border border-[var(--border-accent)]"
+              className="text-xs text-[var(--accent-text)] hover:underline font-bold flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--accent-dim)] border border-[var(--border-accent)]"
             >
               <span>เปิดดูมุมมองแยกหมวดหมู่</span>
               <span>→</span>

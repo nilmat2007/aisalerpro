@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import CoursePosterLightbox from '@/components/CoursePosterLightbox';
+import { COURSE_LESSON_COUNT } from '@/lib/all-in-one-pricing';
 import {
   getHeroVideoAbVariant,
   trackFunnelEvent,
@@ -42,10 +43,13 @@ export default function CourseHeroVideo({
   const trackRef = useRef<HTMLTrackElement>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
+  const [videoMounted, setVideoMounted] = useState(false);
+  const [hasStartedVideo, setHasStartedVideo] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
   const [isAutoplayBlocked, setIsAutoplayBlocked] = useState(false);
   const [isReducedMotionOrData, setIsReducedMotionOrData] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(true);
   const [hasVideoError, setHasVideoError] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(22.4);
@@ -53,6 +57,7 @@ export default function CourseHeroVideo({
   const [abVariant, setAbVariant] = useState<'video_A' | 'video_B'>('video_A');
 
   const hasAutoPlayedRef = useRef(false);
+  const pendingManualPlayRef = useRef(false);
   const lastTimeRef = useRef(0);
   const watchedSecondsRef = useRef(0);
   const firedQuartilesRef = useRef<Set<number>>(new Set());
@@ -85,19 +90,26 @@ export default function CourseHeroVideo({
       typeof window.matchMedia === 'function'
         ? window.matchMedia('(prefers-reduced-data: reduce)')
         : null;
+    const mqMobile =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(max-width: 767px)')
+        : null;
 
     const updatePref = () => {
       setIsReducedMotionOrData(
         Boolean(saveData || mqMotion?.matches || mqData?.matches)
       );
+      setIsMobileViewport(Boolean(mqMobile ? mqMobile.matches : window.innerWidth < 768));
     };
     updatePref();
 
     mqMotion?.addEventListener?.('change', updatePref);
     mqData?.addEventListener?.('change', updatePref);
+    mqMobile?.addEventListener?.('change', updatePref);
     return () => {
       mqMotion?.removeEventListener?.('change', updatePref);
       mqData?.removeEventListener?.('change', updatePref);
+      mqMobile?.removeEventListener?.('change', updatePref);
     };
   }, []);
 
@@ -164,12 +176,11 @@ export default function CourseHeroVideo({
     };
   }, [isMuted, syncCaptionTrackMode]);
 
-  // 4. IntersectionObserver: Try-Unmuted-First Autoplay at >= 0.5, fallback to Muted Autoplay if blocked, pause when scrolled out (< 0.25)
+  // 4. IntersectionObserver: Desktop-only autoplay (Mobile & Save-Data NEVER mount <video> until tapped, so <img> is guaranteed LCP)
   useEffect(() => {
-    if (isReducedMotionOrData || hasVideoError) return;
+    if (isReducedMotionOrData || isMobileViewport || hasVideoError) return;
     const el = containerRef.current;
-    const video = videoRef.current;
-    if (!el || !video || typeof IntersectionObserver === 'undefined') return;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -177,7 +188,12 @@ export default function CourseHeroVideo({
         if (!entry) return;
 
         if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
-          if (!hasAutoPlayedRef.current && video.paused && !isEnded) {
+          if (!videoMounted) {
+            setVideoMounted(true);
+            return;
+          }
+          const video = videoRef.current;
+          if (video && !hasAutoPlayedRef.current && video.paused && !isEnded) {
             hasAutoPlayedRef.current = true;
             // Tier 1: Try Unmuted Autoplay First (`muted = false`)
             video.muted = false;
@@ -187,6 +203,7 @@ export default function CourseHeroVideo({
             const p = video.play();
             if (p && typeof p.then === 'function') {
               p.then(() => {
+                setHasStartedVideo(true);
                 setIsPlaying(true);
                 setIsAutoplayBlocked(false);
                 trackFunnelEvent('hero_video_play', {
@@ -202,6 +219,7 @@ export default function CourseHeroVideo({
                 video
                   .play()
                   .then(() => {
+                    setHasStartedVideo(true);
                     setIsPlaying(true);
                     setIsAutoplayBlocked(false);
                     trackFunnelEvent('hero_video_play', {
@@ -220,7 +238,8 @@ export default function CourseHeroVideo({
             }
           }
         } else if (!entry.isIntersecting || entry.intersectionRatio < 0.25) {
-          if (!video.paused) {
+          const video = videoRef.current;
+          if (video && !video.paused) {
             video.pause();
             setIsPlaying(false);
             announceActiveMedia('pause');
@@ -234,12 +253,51 @@ export default function CourseHeroVideo({
     return () => observer.disconnect();
   }, [
     isReducedMotionOrData,
+    isMobileViewport,
     hasVideoError,
     isEnded,
+    videoMounted,
     pageContext,
     syncCaptionTrackMode,
     announceActiveMedia,
   ]);
+
+  // Trigger manual playback right after <video> mounts on user tap
+  useEffect(() => {
+    if (!videoMounted || !pendingManualPlayRef.current) return;
+    const video = videoRef.current;
+    if (!video) return;
+    pendingManualPlayRef.current = false;
+    hasAutoPlayedRef.current = true;
+    video.muted = false;
+    setIsMuted(false);
+    syncCaptionTrackMode(false);
+    announceActiveMedia('play');
+    video
+      .play()
+      .then(() => {
+        setHasStartedVideo(true);
+        setIsPlaying(true);
+        setIsAutoplayBlocked(false);
+        trackFunnelEvent('hero_video_play', {
+          page: pageContext,
+          mode: 'manual',
+          variant: abVariant,
+        });
+      })
+      .catch(() => {
+        video.muted = true;
+        setIsMuted(true);
+        syncCaptionTrackMode(true);
+        video
+          .play()
+          .then(() => {
+            setHasStartedVideo(true);
+            setIsPlaying(true);
+          })
+          .catch(() => {});
+      });
+  }, [videoMounted, pageContext, abVariant, syncCaptionTrackMode, announceActiveMedia]);
 
   const handleUnmuteAndPlay = () => {
     const video = videoRef.current;
@@ -269,6 +327,12 @@ export default function CourseHeroVideo({
   };
 
   const handleTogglePlay = () => {
+    if (!videoMounted) {
+      pendingManualPlayRef.current = true;
+      setHasVideoError(false);
+      setVideoMounted(true);
+      return;
+    }
     const video = videoRef.current;
     if (!video) return;
     setHasVideoError(false);
@@ -449,46 +513,63 @@ export default function CourseHeroVideo({
         onContextMenu={(e) => e.preventDefault()}
         className="relative w-full max-h-[50vh] sm:max-h-none lg:max-h-[80vh] aspect-[9/16] mx-auto rounded-2xl overflow-hidden border-2 border-[var(--border-accent)] shadow-xl bg-[#0F0F12] select-none"
       >
-        <video
-          ref={videoRef}
-          src="/videos/course-hero-intro.mp4"
-          poster="/images/course-hero-intro-poster.webp"
-          width={720}
-          height={1280}
-          playsInline
-          loop={false}
-          muted={isMuted}
-          preload={isReducedMotionOrData ? 'none' : 'metadata'}
-          controls={false}
-          controlsList="nodownload noplaybackrate"
-          disablePictureInPicture
-          onLoadedMetadata={(e) => {
-            const d = e.currentTarget.duration;
-            if (d && Number.isFinite(d)) setDuration(d);
-            syncCaptionTrackMode(isMuted);
-          }}
-          onTimeUpdate={handleTimeUpdate}
-          onPlay={() => {
-            setIsPlaying(true);
-            announceActiveMedia('play');
-          }}
-          onPause={() => setIsPlaying(false)}
-          onEnded={handleVideoEnded}
-          onError={() => {
-            setHasVideoError(true);
-            setIsPlaying(false);
-          }}
-          onClick={handleVideoSurfaceClick}
-          className="w-full h-full object-cover cursor-pointer"
-        >
-          <track
-            ref={trackRef}
-            kind="captions"
-            src="/videos/course-hero-intro.th.vtt"
-            srcLang="th"
-            label="ภาษาไทย"
+        {/* Crisp WebP Poster as standalone LCP <img> in initial HTML (<video> is NOT mounted until tapped/desktop autoplay) */}
+        {!hasStartedVideo && !hasVideoError && (
+          <img
+            src="/images/course-hero-intro-poster.webp"
+            alt="วิดีโอแนะนำคอร์ส ปั้นนายหน้า TikTok ด้วย AI ปักตะกร้า"
+            width={720}
+            height={1280}
+            fetchPriority="high"
+            decoding="async"
+            onClick={handleTogglePlay}
+            className="absolute inset-0 z-10 w-full h-full object-cover cursor-pointer"
           />
-        </video>
+        )}
+
+        {videoMounted && (
+          <video
+            ref={videoRef}
+            src="/videos/course-hero-intro.mp4"
+            poster="/images/course-hero-intro-poster.webp"
+            width={720}
+            height={1280}
+            playsInline
+            loop={false}
+            muted={isMuted}
+            preload="metadata"
+            controls={false}
+            controlsList="nodownload noplaybackrate"
+            disablePictureInPicture
+            onLoadedMetadata={(e) => {
+              const d = e.currentTarget.duration;
+              if (d && Number.isFinite(d)) setDuration(d);
+              syncCaptionTrackMode(isMuted);
+            }}
+            onTimeUpdate={handleTimeUpdate}
+            onPlay={() => {
+              setHasStartedVideo(true);
+              setIsPlaying(true);
+              announceActiveMedia('play');
+            }}
+            onPause={() => setIsPlaying(false)}
+            onEnded={handleVideoEnded}
+            onError={() => {
+              setHasVideoError(true);
+              setIsPlaying(false);
+            }}
+            onClick={handleVideoSurfaceClick}
+            className="w-full h-full object-cover cursor-pointer"
+          >
+            <track
+              ref={trackRef}
+              kind="captions"
+              src="/videos/course-hero-intro.th.vtt"
+              srcLang="th"
+              label="ภาษาไทย"
+            />
+          </video>
+        )}
 
         {/* Top-Left Prominent Unmute Pill during Muted Autoplay */}
         {isPlaying && isMuted && !isEnded && !hasVideoError && (
@@ -518,11 +599,11 @@ export default function CourseHeroVideo({
           </div>
         )}
 
-        {/* Paused / Reduced-Motion / iOS Low Power Mode Fallback Overlay */}
+        {/* Paused / Reduced-Motion / iOS Low Power Mode Fallback Overlay (no mobile backdrop-blur) */}
         {!isPlaying && !isEnded && !hasVideoError && (
           <div
             onClick={handleTogglePlay}
-            className="absolute inset-0 z-20 bg-black/35 backdrop-blur-[1px] flex flex-col items-center justify-center p-3 text-center cursor-pointer group"
+            className="absolute inset-0 z-20 bg-black/35 flex flex-col items-center justify-center p-3 text-center cursor-pointer group"
           >
             <button
               type="button"
@@ -567,7 +648,7 @@ export default function CourseHeroVideo({
               ✨ มือใหม่ทำตามได้บนมือถือเครื่องเดียว
             </span>
             <p className="text-xs sm:text-sm font-extrabold leading-snug">
-              เริ่มต้นสร้างรายได้ด้วย AI ปักตะกร้า ครบ 22 บทเรียนตลอดชีพ
+              เริ่มต้นสร้างรายได้ด้วย AI ปักตะกร้า ครบ {COURSE_LESSON_COUNT} บทเรียนตลอดชีพ
             </p>
 
             {!hideEnrollCta && (

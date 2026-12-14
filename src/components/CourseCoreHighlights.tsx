@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { getPreviewAbVariant, trackFunnelEvent } from '@/lib/meta-pixel';
+import { COURSE_LESSON_COUNT } from '@/lib/all-in-one-pricing';
 
 export const COURSE_CORE_HIGHLIGHTS = [
   'พื้นฐานการเป็นนายหน้า TikTok',
@@ -327,7 +328,7 @@ export default function CourseCoreHighlights({
       {/* Header Bar: “มือใหม่ก็ทำได้บนมือถือเครื่องเดียว” */}
       <div className="flex items-center justify-between gap-2 flex-wrap border-b border-[var(--border-light)] pb-2">
         <p className="text-[13px] sm:text-sm font-black text-[var(--text-primary)] leading-snug">
-          <span className="text-[var(--accent)]">
+          <span className="text-[var(--accent-text)]">
             📱 “มือใหม่ก็ทำได้บนมือถือเครื่องเดียว”
           </span>{' '}
           <span className="text-[var(--text-secondary)] font-bold">
@@ -388,7 +389,7 @@ export default function CourseCoreHighlights({
           onClick={handleExpandMobile}
           aria-expanded={isMobileExpanded}
           aria-controls={listId}
-          className="sm:hidden w-full py-1.5 px-2.5 rounded-xl bg-[var(--accent-dim)] border border-[var(--border-accent)] text-[var(--accent)] text-[11px] leading-tight font-extrabold flex items-center justify-center gap-1 cursor-pointer"
+          className="sm:hidden w-full py-1.5 px-2.5 rounded-xl bg-[var(--accent-dim)] border border-[var(--border-accent)] text-[var(--accent-text)] text-[11px] leading-tight font-extrabold flex items-center justify-center gap-1 cursor-pointer"
         >
           <span>▾ ดูเพิ่มอีก 4 หัวข้อหลัก (รีวิวสินค้า • ละครสั้น • การ์ตูน 2D • โพสต์หารายได้)</span>
         </button>
@@ -396,9 +397,9 @@ export default function CourseCoreHighlights({
 
       {/* Summary Footer Bar */}
       <div className="pt-2 border-t border-[var(--border-light)] text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] flex items-center justify-between flex-wrap gap-1.5">
-        <span>🎬 ครบ 22 บทเรียนเต็ม • ♾️ ดูซ้ำได้ตลอดชีพ ไม่มีพื้นฐานก็เรียนตามได้ทันที</span>
+        <span>🎬 ครบ {COURSE_LESSON_COUNT} บทเรียนเต็ม • ♾️ ดูซ้ำได้ตลอดชีพ ไม่มีพื้นฐานก็เรียนตามได้ทันที</span>
         {showBonusLineInFooter && (
-          <span className="text-[var(--accent)] font-black">
+          <span className="text-[var(--accent-text)] font-black">
             • แถมฟรี 2 เครื่องมือ AI (มูลค่ารวม ฿598)
           </span>
         )}

@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 import NavigationProgress from '@/components/NavigationProgress'
 import MetaPixel from '@/components/MetaPixel'
 import FloatingPromoWidgetLoader from '@/components/FloatingPromoWidgetLoader'
+import ViewportAnimationController from '@/components/ViewportAnimationController'
 
 const promptFont = Prompt({
   subsets: ["thai", "latin"],
@@ -39,6 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = settings?.description || "PUP PAP AI — คิดปุ๊บ คลิปปั๊บ สร้างและโพสต์วิดีโอ AI อัตโนมัติ Shopee, TikTok, Reels"
 
   return {
+    metadataBase: new URL('https://puppapai.vercel.app'),
     title,
     description,
     icons,
@@ -46,7 +48,13 @@ export async function generateMetadata(): Promise<Metadata> {
       title,
       description,
       type: "website",
-      images: [settings?.og_image_url || '/images/cover-puppap-ai.png'],
+      siteName: settings?.site_name || "PUP PAP AI",
+      url: "/",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
     },
   }
 }
@@ -73,9 +81,10 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${promptFont.className} min-h-screen antialiased`}>
+      <body className={`${promptFont.className} min-h-screen antialiased pb-24 sm:pb-20`}>
         <NavigationProgress />
         {children}
+        <ViewportAnimationController />
         <FloatingPromoWidgetLoader />
         <MetaPixel />
       </body>

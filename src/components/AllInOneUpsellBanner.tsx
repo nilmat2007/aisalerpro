@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import AllInOneToolGrid from '@/components/AllInOneToolGrid';
-import { getAllInOnePricing } from '@/lib/all-in-one-pricing';
+import { COURSE_LESSON_COUNT, getAllInOnePricing } from '@/lib/all-in-one-pricing';
 import {
   trackFunnelEvent,
   type PromoEventSource,
@@ -296,7 +296,7 @@ export default function AllInOneUpsellBanner({
           </div>
         </div>
 
-        {/* Full-Width Glossy Banner Bar: Hero Dynamic Tool Count ("✦ ได้ครบทั้ง 7 โปรแกรม AI + คอร์ส 22 บท · รวม 8 รายการ! คุ้มสุดๆ ✦") */}
+        {/* Full-Width Glossy Banner Bar: Hero Dynamic Tool Count ("✦ ได้ครบทั้ง N โปรแกรม AI + คอร์ส {COURSE_LESSON_COUNT} บท · รวม M รายการ! คุ้มสุดๆ ✦") */}
         <div className="relative z-10 py-1.5 px-3 rounded-full bg-gradient-to-r from-rose-700 via-red-600 to-rose-700 border-2 border-amber-300 text-center shadow-[0_4px_12px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.45)]">
           <div className="flex items-center justify-center gap-1.5 flex-wrap text-sm sm:text-lg font-black tracking-tight drop-shadow-[0_2px_2px_rgba(0,0,0,0.75)]">
             <span className="text-yellow-300 text-xs sm:text-sm">✦</span>
@@ -305,7 +305,7 @@ export default function AllInOneUpsellBanner({
               <span className="underline decoration-yellow-300 text-yellow-200">
                 {pricing.toolOnlyCount} โปรแกรม AI
               </span>{' '}
-              + คอร์ส 22 บท
+              + คอร์ส {COURSE_LESSON_COUNT} บท
             </span>
             <span className="px-2 py-0.5 rounded-full bg-yellow-300 text-stone-950 text-xs sm:text-sm font-black shadow-xs">
               รวม {pricing.itemCount} รายการ!

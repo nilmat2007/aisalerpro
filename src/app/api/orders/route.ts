@@ -15,6 +15,7 @@ import {
   approveOrderAndGrantBundle,
   BUNDLE_ERROR_CATALOG,
   COURSE_BUNDLE_SLUGS,
+  COURSE_LESSON_COUNT,
   extractRequestId,
   formatSharedKeyRevokeMessage,
   isAllInOneSlug,
@@ -270,7 +271,7 @@ export async function POST(request: Request) {
         const emailHtml = buildOrderApprovedEmail({
           customerName,
           toolName: isAllInOneOrder
-            ? `${toolName} (ปลดล็อกครบทั้งคอร์สเรียน 22 บทเรียน + เครื่องมือ AI ทุกตัวในระบบ)`
+            ? `${toolName} (ปลดล็อกครบทั้งคอร์สเรียน ${COURSE_LESSON_COUNT} บทเรียน + เครื่องมือ AI ทุกตัวในระบบ)`
             : grantResult.is_bundle
             ? `${toolName} (พร้อมปลดล็อกฟรี PUP PAP Fashion Studio + PUPPAP AI UGC Product)`
             : toolName,

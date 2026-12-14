@@ -283,7 +283,7 @@ export default function CourseStudioClient({
             </Link>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-bold text-[var(--accent)] hidden sm:inline">คอร์สเรียน</span>
+                <span className="text-xs font-bold text-[var(--accent-text)] hidden sm:inline">คอร์สเรียน</span>
                 <span className="text-xs text-[var(--text-muted)] hidden sm:inline">•</span>
                 <h1 className="text-sm sm:text-base font-bold text-[var(--text-primary)] truncate">
                   {tool?.name || 'ปั้นนายหน้า TikTok ด้วย AI ปักตะกร้า'}
@@ -324,7 +324,7 @@ export default function CourseStudioClient({
 
             {/* Progress Pill on Desktop */}
             <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--bg-deep)] border border-[var(--border-light)] text-xs font-medium">
-              <span className="text-[var(--accent)] font-bold">{progressPercent}%</span>
+              <span className="text-[var(--accent-text)] font-bold">{progressPercent}%</span>
               <span>เรียนแล้ว ({completedIds.length}/{lessons.length})</span>
             </div>
 
@@ -358,7 +358,7 @@ export default function CourseStudioClient({
           {/* Optional Dual Video Switcher (Main Tutorial vs Example Master Video) */}
           {canViewActiveLesson && exampleEmbedUrl && (
             <div className="p-2 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-accent)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shadow-xs">
-              <div className="flex items-center gap-1.5 px-2 text-xs font-extrabold text-[var(--accent)]">
+              <div className="flex items-center gap-1.5 px-2 text-xs font-extrabold text-[var(--accent-text)]">
                 <span>🎬</span>
                 <span>เลือกสลับโหมดวิดีโอในบทเรียนนี้:</span>
               </div>
@@ -471,14 +471,21 @@ export default function CourseStudioClient({
                     <span>{user?.email || 'นักเรียน PUP PAP AI'}</span>
                   </div>
 
-                  {/* ⛶ Smart Fullscreen Button */}
+                  {/* Smart Fullscreen Button (Inline SVG) */}
                   <button
                     type="button"
                     onClick={toggleFullscreen}
-                    className="absolute top-3 right-3 z-30 px-2.5 py-1 rounded-lg bg-black/65 hover:bg-black/85 backdrop-blur-xs text-white/85 hover:text-white text-xs font-semibold flex items-center gap-1.5 border border-white/20 transition-all shadow-md active:scale-95"
+                    className="absolute top-3 right-3 z-30 px-2.5 py-1 rounded-lg bg-black/65 hover:bg-black/85 backdrop-blur-xs text-white/85 hover:text-white text-xs font-semibold flex items-center gap-1.5 border border-white/20 transition-all shadow-md active:scale-95 cursor-pointer"
                     title={isFullscreen ? 'ย่อหน้าจอ' : 'ขยายเต็มจอ (Smart Fullscreen)'}
                   >
-                    <span>{isFullscreen ? '🗗 ย่อจอ' : '⛶ เต็มจอ'}</span>
+                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                      {isFullscreen ? (
+                        <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+                      ) : (
+                        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+                      )}
+                    </svg>
+                    <span>{isFullscreen ? 'ย่อจอ' : 'เต็มจอ'}</span>
                   </button>
                 </div>
               ) : (
@@ -590,10 +597,17 @@ export default function CourseStudioClient({
                 <button
                   type="button"
                   onClick={toggleFullscreen}
-                  className="puppap-btn-secondary px-3.5 py-2.5 text-xs font-bold flex items-center gap-1.5 shadow-xs"
+                  className="puppap-btn-secondary px-3.5 py-2.5 text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
                   title="ขยายเครื่องเล่นวิดีโอเต็มหน้าจอ (Smart Fullscreen)"
                 >
-                  <span>{isFullscreen ? '🗗 ย่อหน้าจอ' : '⛶ ขยายเต็มจอ'}</span>
+                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                    {isFullscreen ? (
+                      <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+                    ) : (
+                      <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+                    )}
+                  </svg>
+                  <span>{isFullscreen ? 'ย่อหน้าจอ' : 'ขยายเต็มจอ'}</span>
                 </button>
               )}
             </div>
@@ -619,7 +633,7 @@ export default function CourseStudioClient({
           {/* Lesson Details Card */}
           <div className="puppap-card p-6 space-y-5">
             <div>
-              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent)] mb-1">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent-text)] mb-1">
                 <span>{activeLesson?.module_title}</span>
                 <span>•</span>
                 <span>บทที่ {activeLesson?.id} จาก {lessons.length}</span>
@@ -642,7 +656,7 @@ export default function CourseStudioClient({
                 <ul className="space-y-1.5 text-sm text-[var(--text-secondary)]">
                   {activeLesson.key_points.map((pt: string, i: number) => (
                     <li key={i} className="flex items-start gap-2">
-                      <span className="text-[var(--accent)] font-bold">•</span>
+                      <span className="text-[var(--accent-text)] font-bold">•</span>
                       <span>{pt}</span>
                     </li>
                   ))}
@@ -661,7 +675,7 @@ export default function CourseStudioClient({
                           <span>📋</span>
                           <span>คำสั่ง Prompt ประจำบทเรียน (กดคัดลอกไปใช้ตามคลิปได้ทันที)</span>
                         </h3>
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--accent-dim)] text-[var(--accent)] border border-[var(--border-accent)]">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--accent-dim)] text-[var(--accent-text)] border border-[var(--border-accent)]">
                           ครบ {activeLesson.prompts.length} ขั้นตอน
                         </span>
                       </div>
@@ -909,7 +923,7 @@ export default function CourseStudioClient({
               (!activeToolSlugs || activeToolSlugs.includes(activeLesson.flow_tool_slug)) && (
               <div className="p-4 rounded-xl border border-[var(--border-accent)] bg-[var(--accent-dim)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--accent)]">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--accent-text)]">
                     <span>⚡</span> เครื่องมือ Flow แนะนำสำหรับบทนี้
                   </div>
                   <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
@@ -941,13 +955,13 @@ export default function CourseStudioClient({
           <div className="puppap-card p-5 sm:p-6 space-y-4 border-[var(--border-light)]">
             <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-[var(--border-light)]">
               <h3 className="font-bold text-sm sm:text-base text-[var(--text-primary)] flex items-center gap-2">
-                <span className="text-[var(--accent)]">❓</span> คำถามที่พบบ่อย & ศูนย์ช่วยเหลือ (สำหรับผู้เริ่มต้น)
+                <span className="text-[var(--accent-text)]">❓</span> คำถามที่พบบ่อย & ศูนย์ช่วยเหลือ (สำหรับผู้เริ่มต้น)
               </h3>
               <a
                 href="https://m.me/100083126689322"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs text-[var(--accent)] hover:underline font-bold flex items-center gap-1"
+                className="text-xs text-[var(--accent-text)] hover:underline font-bold flex items-center gap-1"
               >
                 <span>💬 ทักแชทสอบถามแอดมิน</span>
                 <span>→</span>
@@ -957,7 +971,7 @@ export default function CourseStudioClient({
             <div className="divide-y divide-[var(--border-light)] text-sm">
               <div className="py-3 first:pt-0 space-y-1">
                 <h4 className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                  <span className="text-[var(--accent)]">Q:</span> เข้าเรียนในครั้งต่อไปอย่างไร? ต้องจำรหัสผ่านไหม?
+                  <span className="text-[var(--accent-text)]">Q:</span> เข้าเรียนในครั้งต่อไปอย่างไร? ต้องจำรหัสผ่านไหม?
                 </h4>
                 <p className="text-[var(--text-secondary)] pl-5 leading-relaxed">
                   ไม่ต้องจำรหัสผ่านครับ เพียงเปิดเว็บนี้ แล้วกด &quot;เข้าสู่ระบบด้วย Google&quot; ด้วยบัญชี Gmail เดิม ระบบจะจำสิทธิ์และเปิดห้องเรียนให้ทันทีตลอดชีพครับ
@@ -966,7 +980,7 @@ export default function CourseStudioClient({
 
               <div className="py-3 space-y-1">
                 <h4 className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                  <span className="text-[var(--accent)]">Q:</span> ดูผ่านโทรศัพท์มือถือ หรือแท็บเล็ตได้ไหม?
+                  <span className="text-[var(--accent-text)]">Q:</span> ดูผ่านโทรศัพท์มือถือ หรือแท็บเล็ตได้ไหม?
                 </h4>
                 <p className="text-[var(--text-secondary)] pl-5 leading-relaxed">
                   ดูได้ 100% ครับ ทั้งมือถือ Android, iPhone, iPad และคอมพิวเตอร์ โดยภาพวิดีโอ 16:9 จะปรับขนาดให้พอดีหน้าจออัตโนมัติ (แนะนำให้หมุนมือถือเป็นแนวนอนเพื่อความคมชัดเต็มตา)
@@ -975,7 +989,7 @@ export default function CourseStudioClient({
 
               <div className="py-3 space-y-1">
                 <h4 className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                  <span className="text-[var(--accent)]">Q:</span> ซื้อครั้งเดียวเรียนได้ทุกบทจริงไหม มีค่าใช้จ่ายรายเดือนไหม?
+                  <span className="text-[var(--accent-text)]">Q:</span> ซื้อครั้งเดียวเรียนได้ทุกบทจริงไหม มีค่าใช้จ่ายรายเดือนไหม?
                 </h4>
                 <p className="text-[var(--text-secondary)] pl-5 leading-relaxed">
                   จริงครับ ชำระราคาเปิดตัว ฿{priceInfo.formattedPrice} บาทครั้งเดียว เรียนได้ครบทั้ง {lessons.length || 22} บทเรียนตลอดชีพ แถมฟรี 2 เครื่องมือ AI มูลค่ารวม ฿598 (แยกซื้อชิ้นละ ฿299) ไม่มีค่าธรรมเนียมรายเดือน และหากมีบทเรียนอัปเดตใหม่ในอนาคต ท่านจะได้รับสิทธิ์เข้าดูฟรีทันทีครับ
@@ -984,7 +998,7 @@ export default function CourseStudioClient({
 
               <div className="py-3 last:pb-0 space-y-1">
                 <h4 className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                  <span className="text-[var(--accent)]">Q:</span> ถ้าคลิปไม่เล่น หรือดูบน iPhone ไม่ขึ้นภาพต้องทำอย่างไร?
+                  <span className="text-[var(--accent-text)]">Q:</span> ถ้าคลิปไม่เล่น หรือดูบน iPhone ไม่ขึ้นภาพต้องทำอย่างไร?
                 </h4>
                 <p className="text-[var(--text-secondary)] pl-5 leading-relaxed">
                   แนะนำให้เปิดเว็บผ่านแอป <strong>Google Chrome</strong> หรือ <strong>Safari ปกติ</strong> (หลีกเลี่ยงการเปิดผ่านหน้าต่างแชท LINE/Facebook โดยตรง) หากบน iPhone ขึ้นจอดำ สามารถไปที่ <em>การตั้งค่า iPhone &gt; Safari &gt; ปิด &quot;ป้องกันการติดตามข้ามไซต์&quot;</em> หรือเปิดผ่านแอป Chrome จะดูได้ลื่นไหลทันทีครับ
@@ -1038,7 +1052,7 @@ export default function CourseStudioClient({
           <div className="space-y-5">
             {modules.map((mod, modIdx) => (
               <div key={modIdx} className="space-y-2">
-                <h4 className="text-xs font-bold text-[var(--accent)] tracking-tight px-1">
+                <h4 className="text-xs font-bold text-[var(--accent-text)] tracking-tight px-1">
                   {mod.title}
                 </h4>
 
@@ -1054,7 +1068,7 @@ export default function CourseStudioClient({
                         onClick={() => selectLesson(lesson.id)}
                         className={`w-full text-left p-2.5 rounded-xl text-xs transition-all flex items-start gap-2.5 border ${
                           isActive
-                            ? 'bg-[var(--accent-dim)] border-[var(--border-accent)] text-[var(--accent)] font-bold shadow-xs'
+                            ? 'bg-[var(--accent-dim)] border-[var(--border-accent)] text-[var(--accent-text)] font-bold shadow-xs'
                             : 'bg-[var(--bg-primary)] border-transparent hover:border-[var(--border-light)] text-[var(--text-secondary)]'
                         }`}
                       >
@@ -1063,7 +1077,7 @@ export default function CourseStudioClient({
                           {isDone ? (
                             <span className="text-emerald-700 dark:text-emerald-400 font-bold">✓</span>
                           ) : isActive ? (
-                            <span className="text-[var(--accent)]">▶</span>
+                            <span className="text-[var(--accent-text)]">▶</span>
                           ) : isLocked ? (
                             <span className="text-[var(--text-muted)]">🔒</span>
                           ) : (
@@ -1092,7 +1106,7 @@ export default function CourseStudioClient({
                               <span>{lesson.duration || 'พร้อมดู'}</span>
                             )}
                             {lesson.flow_tool_slug && (
-                              <span className="text-[var(--accent)] font-mono font-bold">• Flow</span>
+                              <span className="text-[var(--accent-text)] font-mono font-bold">• Flow</span>
                             )}
                             {lesson.prompts && lesson.prompts.length > 0 && (
                               <span className="text-emerald-700 dark:text-emerald-400 font-bold">• 📋 Prompt</span>
@@ -1116,7 +1130,7 @@ export default function CourseStudioClient({
                     🎁 แถมฟรี 2 เครื่องมือ AI มูลค่ารวม ฿598
                   </span>
                 </div>
-                <div className="text-2xl font-black text-[var(--accent)] mt-0.5">
+                <div className="text-2xl font-black text-[var(--accent-text)] mt-0.5">
                   <span className="text-xs font-bold text-[var(--text-muted)] line-through mr-1.5">฿{priceInfo.formattedOriginal}</span>
                   ฿{priceInfo.formattedPrice} <span className="text-xs font-bold text-[var(--text-secondary)]">บาท</span>
                 </div>

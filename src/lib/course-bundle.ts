@@ -4,6 +4,7 @@ import { notifyBundleGrantFailure } from '@/lib/telegram'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   ALL_IN_ONE_SLUG,
+  COURSE_LESSON_COUNT,
   COURSE_BUNDLE_BONUS_TOOL_SLUGS,
   COURSE_BUNDLE_SLUGS,
   EXCLUDED_FROM_ALL_IN_ONE_SLUGS,
@@ -15,6 +16,7 @@ import {
 
 export {
   ALL_IN_ONE_SLUG,
+  COURSE_LESSON_COUNT,
   COURSE_BUNDLE_BONUS_TOOL_SLUGS,
   COURSE_BUNDLE_SLUGS,
   EXCLUDED_FROM_ALL_IN_ONE_SLUGS,

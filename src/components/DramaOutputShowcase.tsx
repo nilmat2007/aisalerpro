@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { COURSE_LESSON_COUNT } from '@/lib/all-in-one-pricing';
 
 const STORAGE_ROOT =
   'https://guhdweujxgsbflkvgryb.supabase.co/storage/v1/object/public/tool-images';
@@ -243,7 +244,7 @@ export const RENOVATE_SHOWCASE_ITEMS: DramaShowcaseItem[] = [
     key: 'cat-crew-penthouse',
     title: 'แก๊งช่างเหมียวเนรมิตห้องรับแขกร้างเป็นเพนต์เฮาส์หรู',
     genreBadge: '🐱 ช่างเหมียวรีโนเวท',
-    genreTitle: 'ไวรัลช่างแมวส้มรีโนเวทห้องร้าง ➔ ห้องนั่งเล่นหินอ่อนหรู',
+    genreTitle: 'ไวรัลช่างแมวส้มรีโนเวทห้องร้าง → ห้องนั่งเล่นหินอ่อนหรู',
     durationLabel: '24 วิ • 3 ช็อตเต็ม',
     isHighlight: true,
     videoUrl: `${STORAGE_ROOT}/renovate-showcase/cat-crew-penthouse.mp4`,
@@ -262,7 +263,7 @@ export const RENOVATE_SHOWCASE_ITEMS: DramaShowcaseItem[] = [
     key: 'luxury-marble-hall',
     title: 'พลิกโฉมห้องนอนร้างเป็นห้องรับแขกหินอ่อนแชนเดอเลียร์ 5 ดาว',
     genreBadge: '🏛️ คฤหาสน์หินอ่อน',
-    genreTitle: 'รีโนเวท 4 ขั้นตอน: ห้องร้าง ➔ ทุบรื้อ ➔ ก่อฉาบ ➔ คฤหาสน์หรู',
+    genreTitle: 'รีโนเวท 4 ขั้นตอน: ห้องร้าง → ทุบรื้อ → ก่อฉาบ → คฤหาสน์หรู',
     durationLabel: '32 วิ • 4 ช็อตเต็ม',
     isHighlight: true,
     videoUrl: `${STORAGE_ROOT}/renovate-showcase/luxury-marble-hall.mp4`,
@@ -281,7 +282,7 @@ export const RENOVATE_SHOWCASE_ITEMS: DramaShowcaseItem[] = [
     key: 'tropical-spa-bath',
     title: 'รีโนเวทห้องน้ำเก่าสนิมเขรอะเป็นสปาธรรมชาติ Tropical Luxury',
     genreBadge: '🌿 ห้องน้ำสปาหรู',
-    genreTitle: 'รีโนเวท 4 ขั้นตอน: ห้องน้ำเก่า ➔ รื้อกระเบื้อง ➔ สปาวิวสวนทรอปิคอล',
+    genreTitle: 'รีโนเวท 4 ขั้นตอน: ห้องน้ำเก่า → รื้อกระเบื้อง → สปาวิวสวนทรอปิคอล',
     durationLabel: '32 วิ • 4 ช็อตเต็ม',
     isHighlight: true,
     videoUrl: `${STORAGE_ROOT}/renovate-showcase/tropical-spa-bath.mp4`,
@@ -390,7 +391,7 @@ export const UGC_BATCH_SHOWCASE_ITEMS: DramaShowcaseItem[] = [
     key: 'pet-odor-purifier-24s',
     title: 'ละครสั้นป้ายยาเครื่องกำจัดกลิ่นอับ & ฟอกอากาศห้องสัตว์เลี้ยง',
     genreBadge: '🌬️ Hook แก้ปัญหา 3 ช็อต',
-    genreTitle: 'เปิดคลิปด้วยปัญหา ➔ เฉลยตัวช่วยป้ายยา (Problem-Solution Hook)',
+    genreTitle: 'เปิดคลิปด้วยปัญหา → เฉลยตัวช่วยป้ายยา (Problem-Solution Hook)',
     durationLabel: '24 วิ • 3 ช็อตเต็ม',
     isHighlight: true,
     videoUrl: `${STORAGE_ROOT}/ugc-batch-showcase/pet-odor-purifier-24s.mp4`,
@@ -526,9 +527,9 @@ export const TRANSFORMER_MECHA_SHOWCASE_ITEMS: DramaShowcaseItem[] = [
   {
     id: 1,
     key: 'cat-mecha-jetpack',
-    title: 'แมวส้มยืนสองขา ➔ แปลงร่างเป็นหุ่นรบพยัคฆ์เหมียวติดเจ็ทแพ็ก',
+    title: 'แมวส้มยืนสองขา → แปลงร่างเป็นหุ่นรบพยัคฆ์เหมียวติดเจ็ทแพ็ก',
     genreBadge: '🐱 สัตว์เลี้ยงสวมเกราะรบ',
-    genreTitle: 'โหมดสัตว์เลี้ยงกลายร่าง (Pet Mecha Armor Morph A ➔ B)',
+    genreTitle: 'โหมดสัตว์เลี้ยงกลายร่าง (Pet Mecha Armor Morph A → B)',
     durationLabel: '10 วิ • Master',
     isHighlight: true,
     videoUrl: `${STORAGE_ROOT}/transformer-mecha-showcase/cat-mecha-jetpack.mp4`,
@@ -538,16 +539,16 @@ export const TRANSFORMER_MECHA_SHOWCASE_ITEMS: DramaShowcaseItem[] = [
     drivePreviewUrl: 'https://drive.google.com/file/d/17gbIi3abOJHeRnHqWRctZ0XqG5RPjsoF/preview',
     synopsis:
       'จากน้องแมวส้มอ้วนกลมยืนสองขาบนระเบียงตึกสูง กลไกเกราะเหล็กสีส้มลายเสือค่อยๆ พับสวมทับทีละชิ้นพร้อมเตาปฏิกรณ์สีเขียวมรกตและไอพ่นเจ็ทแพ็กคู่บนไหล่!',
-    cameraNote: '3-Phase Mechanical Morph A➔B • ล็อกฉากหลังระเบียงตึกเดิมตรงกัน 100%',
+    cameraNote: '3-Phase Mechanical Morph A→B • ล็อกฉากหลังระเบียงตึกเดิมตรงกัน 100%',
     voiceNote: 'ซาวด์กลไกเหล็กพับประกอบร่าง + เสียงชาร์จเตาปฏิกรณ์และไอพ่นสุดเร้าใจ',
     accentClass: 'from-amber-500 to-orange-600 text-stone-950',
   },
   {
     id: 2,
     key: 'cat-excavator-titan',
-    title: 'รถแบคโฮ CAT ไซต์ก่อสร้าง ➔ แปลงร่างเป็นหุ่นรบไททันยักษ์',
+    title: 'รถแบคโฮ CAT ไซต์ก่อสร้าง → แปลงร่างเป็นหุ่นรบไททันยักษ์',
     genreBadge: '🚜 ยานพาหนะกลายร่าง',
-    genreTitle: 'โหมดยานพาหนะเครื่องจักรหนัก (Heavy Vehicle Transformer A ➔ B)',
+    genreTitle: 'โหมดยานพาหนะเครื่องจักรหนัก (Heavy Vehicle Transformer A → B)',
     durationLabel: '10 วิ • Master',
     isHighlight: true,
     videoUrl: `${STORAGE_ROOT}/transformer-mecha-showcase/cat-excavator-titan.mp4`,
@@ -564,9 +565,9 @@ export const TRANSFORMER_MECHA_SHOWCASE_ITEMS: DramaShowcaseItem[] = [
   {
     id: 3,
     key: 'cyber-vinyl-knight',
-    title: 'อาร์ตทอยมินิหน้าจอคอม ➔ แปลงร่างเป็นอัศวินไซเบอร์ปีกโฮโลแกรม',
+    title: 'อาร์ตทอยมินิหน้าจอคอม → แปลงร่างเป็นอัศวินไซเบอร์ปีกโฮโลแกรม',
     genreBadge: '🤖 อาร์ตทอยมีชีวิต',
-    genreTitle: 'โหมดของเล่น & Art Toy กลายร่าง (Designer Toy Awakening A ➔ B)',
+    genreTitle: 'โหมดของเล่น & Art Toy กลายร่าง (Designer Toy Awakening A → B)',
     durationLabel: '10 วิ • Master',
     isHighlight: true,
     videoUrl: `${STORAGE_ROOT}/transformer-mecha-showcase/cyber-vinyl-knight.mp4`,
@@ -583,9 +584,9 @@ export const TRANSFORMER_MECHA_SHOWCASE_ITEMS: DramaShowcaseItem[] = [
   {
     id: 4,
     key: 'cyclone-vacuum-morph',
-    title: 'เครื่องดูดฝุ่นไร้สายมินิมอล ➔ ลอยตัวกางเกราะโชว์ขุมพลังมอเตอร์ไซโคลน',
+    title: 'เครื่องดูดฝุ่นไร้สายมินิมอล → ลอยตัวกางเกราะโชว์ขุมพลังมอเตอร์ไซโคลน',
     genreBadge: '⚡ สินค้ากางกลไกป้ายยา',
-    genreTitle: 'โหมดสินค้าป้ายยาโชว์ขุมพลังภายใน (Product Exploded Morph A ➔ B)',
+    genreTitle: 'โหมดสินค้าป้ายยาโชว์ขุมพลังภายใน (Product Exploded Morph A → B)',
     durationLabel: '8 วิ • Master',
     videoUrl: `${STORAGE_ROOT}/transformer-mecha-showcase/cyclone-vacuum-morph.mp4`,
     posterUrl: `${STORAGE_ROOT}/transformer-mecha-showcase/cyclone-vacuum-morph-formB.jpg`,
@@ -606,7 +607,7 @@ export const CONTENT_FACTORY_SHOWCASE_ITEMS: DramaShowcaseItem[] = [
     key: 'rama2-isan-larb-vlog',
     title: 'Vlog พารีวิวร้านลาบ-ไก่ย่างเตาถ่านรสเด็ด ย่านพระราม 2 (4 ช็อตต่อเนื่อง)',
     genreBadge: '🌶️ Vlog รีวิวร้านอาหาร',
-    genreTitle: 'พาทัวร์หน้าร้าน ➔ ชิมเมนูเด็ดในร้าน (4-Shot Food & Street Vlog)',
+    genreTitle: 'พาทัวร์หน้าร้าน → ชิมเมนูเด็ดในร้าน (4-Shot Food & Street Vlog)',
     durationLabel: '32 วิ • 4 ช็อตเต็ม',
     isHighlight: true,
     videoUrl: `${STORAGE_ROOT}/content-factory-showcase/rama2-isan-larb-vlog.mp4`,
@@ -657,11 +658,11 @@ export function hasToolOutputShowcase(slug?: string | null): slug is ShowcaseToo
 export function getShowcaseBadgeLabel(slug?: string | null): string | null {
   if (slug === 'puppap-drama') return 'ชมตัวอย่างผลงานจริง 8 แนว';
   if (slug === 'puppap-talking-3d') return 'ชมตัวอย่างสิ่งของพูดได้ 4 คลิป';
-  if (slug === 'puppap-renovate') return 'ชมตัวอย่างรีโนเวท Before➔After';
+  if (slug === 'puppap-renovate') return 'ชมตัวอย่างรีโนเวท Before→After';
   if (slug === 'puppap-ugc-product') return 'ชมตัวอย่างคลิปรีวิวสินค้า 4 คลิป';
   if (slug === 'ugc-batch') return 'ชมตัวอย่างรีวิวขายดุ 24–40 วิ (4 คลิป)';
   if (slug === 'puppap-fashion-studio') return 'ชมตัวอย่างนางแบบรีวิวชุด 5 คลิป';
-  if (slug === 'puppap-transformer-mecha') return 'ชมตัวอย่างหุ่นรบแปลงร่าง A➔B (4 คลิป)';
+  if (slug === 'puppap-transformer-mecha') return 'ชมตัวอย่างหุ่นรบแปลงร่าง A→B (4 คลิป)';
   if (slug === 'ai-content-factory') return 'ชมตัวอย่าง Vlog รีวิว 32 วิ (4 ช็อต)';
   return null;
 }
@@ -702,7 +703,7 @@ const STUDIO_TABS: Array<{
     slug: 'puppap-transformer-mecha',
     icon: '🤖',
     tabLabel: 'หุ่นรบ & สินค้าแปลงร่าง',
-    countBadge: 'กลายร่าง A➔B!',
+    countBadge: 'กลายร่าง A→B!',
     toolName: 'PUP PAP TRANSFORMER',
     toolPrice: '299',
   },
@@ -733,7 +734,7 @@ const STUDIO_TABS: Array<{
   {
     slug: 'puppap-renovate',
     icon: '🏗️',
-    tabLabel: 'รีโนเวทบ้าน Before➔After',
+    tabLabel: 'รีโนเวทบ้าน Before→After',
     countBadge: '3 โปรเจกต์หรู',
     toolName: 'PUP PAP RENOVATE',
     toolPrice: '399',
@@ -790,17 +791,17 @@ const SHOWCASE_META: Record<
     items: TALKING_3D_SHOWCASE_ITEMS,
   },
   'puppap-renovate': {
-    topBadge: 'BEFORE ➔ AFTER AI RENOVATION SHOWCASE • ผลงานจริงจากเครื่องมือนี้ 100%',
+    topBadge: 'BEFORE → AFTER AI RENOVATION SHOWCASE • ผลงานจริงจากเครื่องมือนี้ 100%',
     headingPrefix: 'ชมตัวอย่างคลิปรีโนเวทห้องร้างเป็นคฤหาสน์หรู',
-    headingHighlight: 'Before ➔ After ครบทุกขั้นตอน',
+    headingHighlight: 'Before → After ครบทุกขั้นตอน',
     subheading:
       'ทุกคลิปด้านล่างถูกสร้างจาก PUP PAP RENOVATE — ล็อกโครงสร้างห้องเดิมเป๊ะ 100% ไล่ตั้งแต่สภาพห้องร้าง ทุบรื้อ ก่อฉาบ จนเสร็จเป็นห้องหรูระดับโรงแรม 5 ดาว (รวมถึงโหมดช่างเหมียวไวรัล!)',
-    gridTitle: 'คลิกเลือกชมผลงานรีโนเวท Before ➔ After (คลิกที่การ์ดเพื่อดูคลิปเต็ม)',
+    gridTitle: 'คลิกเลือกชมผลงานรีโนเวท Before → After (คลิกที่การ์ดเพื่อดูคลิปเต็ม)',
     gridSubtitle: 'ล็อกมุมห้องเดิมตรงกันทุกช็อต 100%',
     soundOnLabel: '🔊 แตะเปิดฟังเสียง ASMR รีโนเวทห้อง',
     recipeTitle: 'สูตรสถาปนิก AI ที่ใช้สร้างคลิปนี้',
     ctaHeadline:
-      '✨ สร้างคลิปรีโนเวทบ้าน Before ➔ After ยอดวิวหลักล้านและป้ายยาของแต่งบ้านได้ทันที!',
+      '✨ สร้างคลิปรีโนเวทบ้าน Before → After ยอดวิวหลักล้านและป้ายยาของแต่งบ้านได้ทันที!',
     toolName: 'PUP PAP RENOVATE',
     defaultPrice: '399',
     items: RENOVATE_SHOWCASE_ITEMS,
@@ -816,7 +817,7 @@ const SHOWCASE_META: Record<
     soundOnLabel: '🔊 แตะเปิดฟังเสียงพรีเซนเตอร์รีวิวไทย',
     recipeTitle: 'สูตรสร้างคลิปรีวิวสินค้า UGC ที่ใช้ในคลิปนี้',
     ctaHeadline:
-      '🎁 พิเศษ! เครื่องมือนี้แถมฟรีเมื่อสมัครคอร์สเรียน ฿159 (ได้ครบคอร์ส 22 บท + แถมฟรี 2 เครื่องมือ AI มูลค่า ฿598)',
+      `🎁 พิเศษ! เครื่องมือนี้แถมฟรีเมื่อสมัครคอร์สเรียน ฿159 (ได้ครบคอร์ส ${COURSE_LESSON_COUNT} บท + แถมฟรี 2 เครื่องมือ AI มูลค่า ฿598)`,
     toolName: 'PUPPAP AI UGC Product',
     defaultPrice: '299',
     items: UGC_PRODUCT_SHOWCASE_ITEMS,
@@ -848,19 +849,19 @@ const SHOWCASE_META: Record<
     soundOnLabel: '🔊 แตะเปิดฟังเสียงนางแบบรีวิวชุดไทย',
     recipeTitle: 'สูตรสตูดิโอแฟชั่น AI ที่ใช้ในคลิปนี้',
     ctaHeadline:
-      '🎁 พิเศษ! เครื่องมือนี้แถมฟรีเมื่อสมัครคอร์สเรียน ฿159 (ได้ครบคอร์ส 22 บท + แถมฟรี 2 เครื่องมือ AI มูลค่า ฿598)',
+      `🎁 พิเศษ! เครื่องมือนี้แถมฟรีเมื่อสมัครคอร์สเรียน ฿159 (ได้ครบคอร์ส ${COURSE_LESSON_COUNT} บท + แถมฟรี 2 เครื่องมือ AI มูลค่า ฿598)`,
     toolName: 'PUP PAP Fashion Studio',
     defaultPrice: '299',
     items: FASHION_STUDIO_SHOWCASE_ITEMS,
   },
   'puppap-transformer-mecha': {
-    topBadge: 'TRANSFORMER & MECHA MORPH SHOWCASE • กลายร่าง A ➔ B ระดับฮอลลีวูด 100%',
+    topBadge: 'TRANSFORMER & MECHA MORPH SHOWCASE • กลายร่าง A → B ระดับฮอลลีวูด 100%',
     headingPrefix: 'ชมตัวอย่างหุ่นรบแปลงร่าง & สินค้ากลายร่างป้ายยา',
-    headingHighlight: 'ร่างต้นทาง (FORM A) ➔ ร่างหุ่นรบ (MECHA B)',
+    headingHighlight: 'ร่างต้นทาง (FORM A) → ร่างหุ่นรบ (MECHA B)',
     subheading:
       'ทุกคลิปด้านล่างถูกสร้างจาก PUP PAP TRANSFORMER & MECHA MORPH BAY — เปลี่ยนสัตว์เลี้ยง รถแบคโฮ อาร์ตทอย และเครื่องใช้ไฟฟ้าให้แยกชิ้นส่วนกลไกไฮดรอลิกแปลงร่างเป็นหุ่นรบสุดอลังการ!',
-    gridTitle: 'คลิกเลือกชมตัวอย่างการแปลงร่าง FORM A ➔ MECHA B ทั้ง 4 โหมด (คลิกเพื่อดูคลิปเต็ม)',
-    gridSubtitle: 'ล็อกฉากและโครงสร้าง A➔B เป๊ะ 100%',
+    gridTitle: 'คลิกเลือกชมตัวอย่างการแปลงร่าง FORM A → MECHA B ทั้ง 4 โหมด (คลิกเพื่อดูคลิปเต็ม)',
+    gridSubtitle: 'ล็อกฉากและโครงสร้าง A→B เป๊ะ 100%',
     soundOnLabel: '🔊 แตะเปิดฟังซาวด์กลไกหุ่นรบแปลงร่าง',
     recipeTitle: 'สูตรเตาปฏิกรณ์แปลงร่าง AI ในคลิปนี้',
     ctaHeadline:
@@ -872,7 +873,7 @@ const SHOWCASE_META: Record<
   'ai-content-factory': {
     topBadge: 'AI CONTENT FACTORY VLOG SHOWCASE • คลิป Vlog รีวิวต่อเนื่อง 4 ช็อต (32 วินาทีเต็ม)',
     headingPrefix: 'ชมตัวอย่างคลิป Vlog พารีวิวร้านอาหาร & คาเฟ่',
-    headingHighlight: 'ต่อเนื่อง 4 ช็อต (SCENE 1 หน้าร้าน ➔ SCENE 2 รีวิวเมนูเด็ด)',
+    headingHighlight: 'ต่อเนื่อง 4 ช็อต (SCENE 1 หน้าร้าน → SCENE 2 รีวิวเมนูเด็ด)',
     subheading:
       'ทุกคลิปด้านล่างถูกสร้างจาก AI Content Factory — ล็อกใบหน้าและชุดพิธีกร AI พาเดินรีวิวตั้งแต่หน้าร้านไปจนถึงชิมเมนูเด็ดในร้าน พร้อมเสียงพากย์ไทยเล่าเรื่องยาว 32 วินาทีเต็ม!',
     gridTitle: 'คลิกเลือกชมตัวอย่าง Vlog รีวิว 4 ช็อตต่อเนื่อง (คลิกเพื่อดูคลิปเต็มพร้อมเสียงพากย์)',
@@ -914,8 +915,11 @@ export default function DramaOutputShowcase({
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(true);
-  const [isPlaying, setIsPlaying] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [videoError, setVideoError] = useState(false);
+  const [isNearViewport, setIsNearViewport] = useState(false);
+  const [isInViewport, setIsInViewport] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const safeIndex = activeIndex < items.length ? activeIndex : 0;
@@ -924,6 +928,50 @@ export default function DramaOutputShowcase({
   useEffect(() => {
     setSelectedStudio(toolSlug);
   }, [toolSlug]);
+
+  // Lazy-activate showcase video ONLY when scrolled near viewport (prevents multi-MB MP4 download 5,000px below fold)
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setIsNearViewport(true);
+      setIsInViewport(true);
+      return;
+    }
+
+    const nearObs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setIsNearViewport(true);
+          nearObs.disconnect();
+        }
+      },
+      { rootMargin: '250px' }
+    );
+    nearObs.observe(el);
+
+    const viewObs = new IntersectionObserver(
+      (entries) => {
+        const visible = Boolean(entries[0]?.isIntersecting);
+        setIsInViewport(visible);
+        const v = videoRef.current;
+        if (v) {
+          if (visible) {
+            v.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+          } else if (!v.paused) {
+            v.pause();
+            setIsPlaying(false);
+          }
+        }
+      },
+      { threshold: 0.1 }
+    );
+    viewObs.observe(el);
+
+    return () => {
+      nearObs.disconnect();
+      viewObs.disconnect();
+    };
+  }, []);
 
   // Listen to global puppap-media-active so audio never overlaps with CourseHeroVideo or Lesson21PreviewPlayer
   useEffect(() => {
@@ -951,23 +999,28 @@ export default function DramaOutputShowcase({
 
   useEffect(() => {
     setVideoError(false);
+    if (!isNearViewport) return;
     const v = videoRef.current;
     if (!v) return;
     v.load();
-    const playPromise = v.play();
-    if (playPromise && typeof playPromise.then === 'function') {
-      playPromise
-        .then(() => setIsPlaying(true))
-        .catch(() => setIsPlaying(false));
+    if (isInViewport) {
+      const playPromise = v.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => setIsPlaying(true))
+          .catch(() => setIsPlaying(false));
+      }
     }
-  }, [safeIndex, currentStudio]);
+  }, [safeIndex, currentStudio, isNearViewport, isInViewport]);
 
   const handleSelectStudioTab = (nextSlug: ShowcaseToolSlug) => {
+    setIsNearViewport(true);
     setSelectedStudio(nextSlug);
     setActiveIndex(0);
   };
 
   const handleSelectDrama = (idx: number) => {
+    setIsNearViewport(true);
     setActiveIndex(idx);
     setIsMuted(false);
     announceMediaActive();
@@ -1005,14 +1058,15 @@ export default function DramaOutputShowcase({
 
   return (
     <section
+      ref={sectionRef}
       aria-label={`โรงภาพยนตร์แสดงผลงานจริงจาก ${currentStudio}`}
       data-testid="drama-output-showcase"
       className={`${enableStudioTabs ? 'w-full' : 'max-w-5xl mx-auto px-4 mb-10'} ${className}`}
     >
       <div className="relative rounded-[28px] overflow-hidden bg-gradient-to-b from-[#160b06] via-[#0e0a0f] to-[#140905] text-white border-2 border-amber-400/80 shadow-[0_16px_50px_rgba(0,0,0,0.65)] p-4 sm:p-6 md:p-8 space-y-6">
-        {/* Ambient Cinema Spotlights */}
-        <div className="pointer-events-none absolute -top-24 left-1/4 w-96 h-56 bg-rose-600/20 rounded-full blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-1/4 w-96 h-56 bg-amber-500/20 rounded-full blur-3xl" />
+        {/* Ambient Cinema Spotlights (Desktop only to avoid mobile blur paint cost) */}
+        <div className="hidden md:block pointer-events-none absolute -top-24 left-1/4 w-96 h-56 bg-rose-600/20 rounded-full blur-3xl" />
+        <div className="hidden md:block pointer-events-none absolute -bottom-24 right-1/4 w-96 h-56 bg-amber-500/20 rounded-full blur-3xl" />
 
         {/* Cinema Stage Header */}
         <div className="relative z-10 text-center space-y-2.5 max-w-3xl mx-auto">
@@ -1045,7 +1099,7 @@ export default function DramaOutputShowcase({
 
           <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
             {enableStudioTabs
-              ? 'กดสลับแท็บด้านล่างเพื่อชมผลงานจริงจากเครื่องมือยอดฮิตทั้ง 8 สตูดิโอ (ละครสั้น AI 8 แนว • รีวิวขายดุ 3–5 ช็อต • โรงงานผลิตคลิป Vlog 32 วิ • หุ่นรบแปลงร่าง A➔B • เสื้อผ้า & นางแบบ AI • รีวิวสินค้า UGC • สิ่งของ 3D พูดได้ • รีโนเวทบ้าน Before ➔ After)'
+              ? 'กดสลับแท็บด้านล่างเพื่อชมผลงานจริงจากเครื่องมือยอดฮิตทั้ง 8 สตูดิโอ (ละครสั้น AI 8 แนว • รีวิวขายดุ 3–5 ช็อต • โรงงานผลิตคลิป Vlog 32 วิ • หุ่นรบแปลงร่าง A→B • เสื้อผ้า & นางแบบ AI • รีวิวสินค้า UGC • สิ่งของ 3D พูดได้ • รีโนเวทบ้าน Before → After)'
               : meta.subheading}
           </p>
         </div>
@@ -1109,7 +1163,7 @@ export default function DramaOutputShowcase({
             <div className="relative w-full max-w-[290px] sm:max-w-[315px] aspect-[9/16] rounded-[26px] overflow-hidden border-[3px] border-amber-400/90 bg-black shadow-[0_0_35px_rgba(245,158,11,0.28)] group">
               {/* Top Overlay Bar: Track Number + Genre Badge */}
               <div className="absolute top-3 inset-x-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
-                <span className="px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-white/20 text-[11px] font-bold text-white flex items-center gap-1.5 shadow-sm">
+                <span className="px-2.5 py-1 rounded-full bg-black/80 border border-white/20 text-[11px] font-bold text-white flex items-center gap-1.5 shadow-sm">
                   <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
                   <span>
                     คลิปที่ #{safeIndex + 1}/{items.length} • {activeItem.durationLabel}
@@ -1123,16 +1177,34 @@ export default function DramaOutputShowcase({
                 </span>
               </div>
 
-              {/* Native HTML5 Fast-Streaming Video Player (with Drive iframe fallback) */}
-              {!videoError ? (
+              {/* Native HTML5 Fast-Streaming Video Player (lazy-mounted when scrolled near viewport) */}
+              {!isNearViewport ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsNearViewport(true);
+                    setIsInViewport(true);
+                    setIsMuted(false);
+                  }}
+                  aria-label={`เล่นคลิปตัวอย่าง ${activeItem.title}`}
+                  className="relative w-full h-full block cursor-pointer"
+                >
+                  <img
+                    src={activeItem.posterUrl}
+                    alt={activeItem.title}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ) : !videoError ? (
                 <video
                   ref={videoRef}
                   key={activeItem.videoUrl}
                   src={activeItem.videoUrl}
                   poster={activeItem.posterUrl}
-                  preload="metadata"
+                  preload="none"
                   playsInline
-                  autoPlay
                   loop
                   muted={isMuted}
                   controls={false}
@@ -1191,7 +1263,7 @@ export default function DramaOutputShowcase({
                         }
                       }}
                       aria-label={isPlaying ? 'หยุดชั่วคราว' : 'เล่นต่อ'}
-                      className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-xs font-bold flex items-center justify-center shrink-0 cursor-pointer"
+                      className="w-9 h-9 rounded-xl bg-black/75 hover:bg-black/90 border border-white/25 text-white text-xs font-bold flex items-center justify-center shrink-0 cursor-pointer"
                     >
                       {isPlaying ? '⏸' : '▶'}
                     </button>
@@ -1248,7 +1320,7 @@ export default function DramaOutputShowcase({
                           : 'border border-white/15 hover:border-amber-400/70 opacity-90 hover:opacity-100'
                       }`}
                     >
-                      {/* Side-by-Side BEFORE ➔ AFTER / FORM A ➔ MECHA B Thumbnails */}
+                      {/* Side-by-Side BEFORE → AFTER / FORM A → MECHA B Thumbnails */}
                       <div className="flex items-center gap-1.5 shrink-0">
                         <div className="relative w-20 h-28 sm:w-22 sm:h-30 rounded-xl overflow-hidden border border-white/20 bg-stone-950">
                           <img
@@ -1263,7 +1335,7 @@ export default function DramaOutputShowcase({
                           </span>
                         </div>
 
-                        <span className="text-amber-400 font-bold text-sm">➔</span>
+                        <span className="text-amber-400 font-bold text-sm">→</span>
 
                         <div className="relative w-20 h-28 sm:w-22 sm:h-30 rounded-xl overflow-hidden border-2 border-amber-400 bg-stone-950 shadow-md">
                           <img
@@ -1310,7 +1382,7 @@ export default function DramaOutputShowcase({
                           {isSelected
                             ? '🔊 กำลังเล่นคลิปนี้อยู่บนจอซ้าย'
                             : isMecha
-                              ? '▶ คลิกเพื่อดูฉากกลไกแปลงร่าง A ➔ B เต็มๆ'
+                              ? '▶ คลิกเพื่อดูฉากกลไกแปลงร่าง A → B เต็มๆ'
                               : '▶ คลิกเพื่อดูคลิปรีโนเวทตั้งแต่ต้นจนจบ'}
                         </div>
                       </div>
@@ -1430,41 +1502,46 @@ export default function DramaOutputShowcase({
 
             {/* Bottom Conversion Strip Inside Showcase */}
             {!isUnlocked && (
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-rose-500/15 to-amber-500/15 border border-amber-400/50 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="text-center sm:text-left space-y-0.5">
-                  <div className="text-xs sm:text-sm font-bold text-amber-200">
+              <div
+                data-testid="showcase-cta-strip"
+                className={`p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-rose-500/15 to-amber-500/15 border border-amber-400/50 flex flex-col gap-3 ${
+                  enableStudioTabs ? '' : 'xl:flex-row xl:items-center xl:justify-between'
+                }`}
+              >
+                <div className={`min-w-0 flex-1 space-y-1 ${enableStudioTabs ? 'text-left' : 'text-center xl:text-left'}`}>
+                  <div className="text-xs sm:text-sm font-bold text-amber-200 leading-snug">
                     {meta.ctaHeadline}
                   </div>
-                  <div className="text-[11px] text-stone-300">
+                  <div className="text-[11px] sm:text-xs text-stone-300 leading-relaxed">
                     ปลดล็อกครั้งเดียวใช้งานได้ตลอดชีพ หรือเลือกแพ็กเหมาๆ 999 ได้ครบทุกโปรแกรมในเว็บ
                   </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto">
-                  {enableStudioTabs ? (
-                    <>
-                      <Link
-                        href={`/tool/${currentStudio}`}
-                        className="puppap-btn-primary px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-center whitespace-nowrap shadow-md"
-                      >
-                        📖 ดูรายละเอียด {meta.toolName} (฿{resolvedPrice}) →
-                      </Link>
-                      <Link
-                        href="/checkout/puppap-all-in-one"
-                        className="puppap-gold-cta-animated px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-center whitespace-nowrap shadow-lg"
-                      >
-                        👑 เหมาครบทุกตัว ฿999 →
-                      </Link>
-                    </>
-                  ) : (
+                {enableStudioTabs ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
+                    <Link
+                      href={`/tool/${currentStudio}`}
+                      className="puppap-btn-primary px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-center flex items-center justify-center gap-1.5 shadow-md leading-snug"
+                    >
+                      <span>📖 ดูรายละเอียด {meta.toolName} (฿{resolvedPrice}) →</span>
+                    </Link>
+                    <Link
+                      href="/checkout/puppap-all-in-one"
+                      className="puppap-gold-cta-animated px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-center flex items-center justify-center gap-1.5 shadow-lg leading-snug"
+                    >
+                      <span>👑 เหมาครบทุกตัว ฿999 →</span>
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="flex items-stretch shrink-0 w-full xl:w-auto">
                     <Link
                       href={resolvedCheckoutHref}
-                      className="puppap-btn-primary puppap-cta-animated flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-center whitespace-nowrap shadow-lg"
+                      className="puppap-btn-primary puppap-cta-animated flex-1 xl:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-center whitespace-nowrap shadow-lg"
                     >
                       🛒 ซื้อเครื่องมือนี้ ฿{resolvedPrice} →
                     </Link>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

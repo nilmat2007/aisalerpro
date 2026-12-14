@@ -125,73 +125,93 @@ export default function FlowToolsClient({
 
   return (
     <div className="min-h-screen text-[var(--text-primary)] transition-colors duration-200">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-[var(--bg-card)]/90 backdrop-blur-md border-b border-[var(--border-light)] shadow-xs">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 group">
+      {/* Top Navbar (Sticky 1-Row Top Bar; Mobile Shortcut Row scrolls away below) */}
+      <header className="sticky top-0 z-40 w-full bg-[var(--bg-card)]/92 backdrop-blur-md border-b border-[var(--border-light)] shadow-xs">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2 sm:gap-3 group shrink-0 min-w-0">
             <img
               src="/images/logo-puppap-ai.png"
               alt="PUP PAP AI"
-              className="w-10 h-10 rounded-2xl object-cover border-[1.5px] border-[var(--border)] bg-white shadow-xs group-hover:scale-105 transition-transform"
+              width={36}
+              height={36}
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover border-[1.5px] border-[var(--border)] bg-white shadow-xs group-hover:scale-105 transition-transform shrink-0"
             />
-            <div>
-              <span className="font-extrabold text-base sm:text-lg tracking-tight text-[var(--text-primary)]">
-                PUP PAP <span className="text-[var(--accent)]">AI</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-extrabold text-sm sm:text-lg tracking-tight text-[var(--text-primary)] whitespace-nowrap">
+                PUP PAP <span className="text-[var(--accent-text)]">AI</span>
               </span>
-              <span className="hidden sm:inline-block ml-2 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--accent-dim)] text-[var(--accent)] border border-[var(--border-accent)]">
+              <span className="hidden lg:inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--accent-dim)] text-[var(--accent-text)] border border-[var(--border-accent)] whitespace-nowrap">
                 FLOW TOOLS
               </span>
             </div>
           </Link>
 
-          <nav className="flex items-center gap-2 sm:gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <Link
               href="/"
-              className="text-xs sm:text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] px-2.5 py-1.5 transition-colors"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--accent-text)] bg-[var(--bg-deep)] border border-[var(--border-light)] transition-colors whitespace-nowrap"
             >
-              หน้าหลัก
+              <span>🏠 หน้าหลัก</span>
             </Link>
             <Link
-              href="/store"
-              className="text-xs sm:text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] px-2.5 py-1.5 transition-colors"
+              href="/courses"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--accent-text)] bg-[var(--bg-deep)] border border-[var(--border-light)] transition-colors whitespace-nowrap"
             >
-              ร้านค้า
+              <span>🎓 คอร์สเรียน</span>
             </Link>
 
-            <ThemeToggle size="sm" />
+            <ThemeToggle variant="segmented" size="sm" />
 
             {user ? (
               <Link
                 href="/"
-                className="puppap-btn-primary px-3 sm:px-4 py-1.5 text-xs sm:text-sm flex items-center gap-1.5 shadow-sm"
+                className="puppap-btn-primary min-h-[38px] px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0"
               >
                 <span>แดชบอร์ด</span>
-                <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <path d="M5 12h14" />
-                  <path d="m12 5 7 7-7 7" />
-                </svg>
+                <span aria-hidden="true">→</span>
               </Link>
             ) : (
               <Link
                 href="/login"
-                className="puppap-btn-primary px-3 sm:px-4 py-1.5 text-xs sm:text-sm flex items-center gap-1.5 shadow-sm"
+                className="puppap-btn-primary min-h-[38px] px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0"
               >
                 <span>เข้าสู่ระบบ</span>
               </Link>
             )}
-          </nav>
+          </div>
         </div>
       </header>
+
+      {/* Mobile Shortcut Row (Non-Sticky — scrolls away cleanly to maximize reading area) */}
+      <nav
+        aria-label="ทางลัดเมนูลัดบนมือถือ"
+        className="md:hidden w-full bg-[var(--bg-card)]/95 border-b border-[var(--border-light)] px-3 py-2"
+      >
+        <div className="max-w-6xl mx-auto grid grid-cols-2 gap-2">
+          <Link
+            href="/"
+            className="min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--text-primary)] bg-[var(--bg-deep)] border border-[var(--border)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
+          >
+            <span>🏠 หน้าหลัก</span>
+          </Link>
+          <Link
+            href="/courses"
+            className="min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--accent-text)] bg-[var(--accent-dim)] border border-[var(--border-accent)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
+          >
+            <span>🎓 คอร์สเรียน</span>
+          </Link>
+        </div>
+      </nav>
 
       {/* Hero Header Section */}
       <section className="relative py-12 sm:py-16 px-4 sm:px-6 overflow-hidden border-b border-[var(--border-light)] bg-gradient-to-b from-[var(--bg-secondary)]/50 to-[var(--bg-primary)]">
         <div className="max-w-4xl mx-auto text-center relative z-10">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--accent)] mb-2">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--accent-text)] mb-2">
             ✨ เครื่องมือ Google Flow · คิดปุ๊บ คลิปปั๊บ
           </p>
 
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-[var(--text-primary)] leading-tight mb-4">
-            เครื่องมือ Flow พร้อมใช้ <span className="text-[var(--accent)]">{activeFlowTools.length}</span> ตัว
+            เครื่องมือ Flow พร้อมใช้ <span className="text-[var(--accent-text)]">{activeFlowTools.length}</span> ตัว
           </h1>
 
           <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-2xl mx-auto mb-6 leading-relaxed">

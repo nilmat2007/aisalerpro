@@ -8,6 +8,7 @@ import {
   approveOrderAndGrantBundle,
   revokeCourseBundleEntitlements,
   BUNDLE_ERROR_CATALOG,
+  COURSE_LESSON_COUNT,
   extractRequestId,
   formatSharedKeyRevokeMessage,
   isAllInOneSlug,
@@ -140,7 +141,7 @@ export async function PATCH(
           const emailHtml = buildOrderApprovedEmail({
             customerName: order.user_email.split('@')[0],
             toolName: isAllInOneOrder
-              ? `${toolInfo?.name || 'แพ็กเกจเหมาๆ ปุ๊บ ปั๊บ 999'} (ปลดล็อกครบทั้งคอร์สเรียน 22 บทเรียน + เครื่องมือ AI ทุกตัวในระบบ)`
+              ? `${toolInfo?.name || 'แพ็กเกจเหมาๆ ปุ๊บ ปั๊บ 999'} (ปลดล็อกครบทั้งคอร์สเรียน ${COURSE_LESSON_COUNT} บทเรียน + เครื่องมือ AI ทุกตัวในระบบ)`
               : grantRes.is_bundle
               ? `${toolInfo?.name || 'เครื่องมือ AI'} (พร้อมปลดล็อกฟรี PUP PAP Fashion Studio + PUPPAP AI UGC Product)`
               : toolInfo?.name || 'เครื่องมือ AI',

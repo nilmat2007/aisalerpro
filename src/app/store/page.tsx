@@ -100,7 +100,7 @@ export default async function StorePage() {
           </div>
 
           <div className="text-center max-w-3xl mx-auto pt-4 space-y-2.5">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--accent)]">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--accent-text)]">
               ⚡ PUP PAP AI STORE · ซื้อขาดตลอดชีพ ไม่มีรายเดือน
             </p>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[var(--text-primary)] tracking-tight">
@@ -125,7 +125,7 @@ export default async function StorePage() {
           <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[var(--border-light)] pb-4">
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-[var(--text-primary)] flex items-center gap-2">
-                <span className="text-[var(--accent)]">🛠️</span>
+                <span className="text-[var(--accent-text)]">🛠️</span>
                 <span>เครื่องมือและคอร์สเรียนทั้งหมด</span>
               </h2>
               <p className="text-sm text-[var(--text-muted)] mt-0.5">
@@ -171,7 +171,7 @@ export default async function StorePage() {
                         loading="lazy"
                       />
                     ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[var(--bg-secondary)] to-[var(--bg-deep)] text-[var(--accent)]">
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[var(--bg-secondary)] to-[var(--bg-deep)] text-[var(--accent-text)]">
                         <span className="text-5xl mb-2">{tool.icon || '🎬'}</span>
                         <span className="text-xs font-bold text-[var(--text-muted)]">{tool.name}</span>
                       </div>
@@ -233,7 +233,7 @@ export default async function StorePage() {
                   <div className="p-5 flex flex-col flex-1 justify-between space-y-4">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-lg font-black text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors line-clamp-1">
+                        <h3 className="text-lg font-black text-[var(--text-primary)] group-hover:text-[var(--accent-text)] transition-colors line-clamp-1">
                           {tool.name}
                         </h3>
                       </div>
@@ -269,7 +269,7 @@ export default async function StorePage() {
                               </span>
                             </div>
                           )}
-                          <div className="text-2xl font-black text-[var(--accent)]">
+                          <div className="text-2xl font-black text-[var(--accent-text)]">
                             {isOwned ? '✓ มีสิทธิ์แล้ว' : priceInfo.hasPrice ? `฿${priceInfo.formattedPrice} บาท` : 'เร็วๆ นี้'}
                           </div>
                           <div className="text-xs text-[var(--text-muted)]">

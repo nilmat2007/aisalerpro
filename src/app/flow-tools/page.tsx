@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { supabase as supabaseAdmin } from '@/lib/supabase';
 import FlowToolsClient from './FlowToolsClient';
@@ -14,9 +15,24 @@ import { isAdminBypassActiveForEmail } from '@/lib/ai-slip-config';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = {
-  title: 'เครื่องมือ Flow พร้อมใช้ | PUP PAP AI',
-  description: 'ศูนย์รวมเครื่องมือ Google Flow อัตโนมัติ คิดปุ๊บ คลิปปั๊บ สร้างวิดีโอ TikTok, Shopee, Reels',
+const flowToolsTitle = 'แคตตาล็อกเครื่องมือ Flow พร้อมใช้ | PUP PAP AI';
+const flowToolsDescription =
+  'ศูนย์รวมเครื่องมือ Google Flow อัตโนมัติ คิดปุ๊บ คลิปปั๊บ สร้างวิดีโอรีวิว ละครสั้น และคลิปปักตะกร้าลง TikTok, Shopee, Reels';
+
+export const metadata: Metadata = {
+  title: flowToolsTitle,
+  description: flowToolsDescription,
+  openGraph: {
+    title: flowToolsTitle,
+    description: flowToolsDescription,
+    type: 'website',
+    url: '/flow-tools',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: flowToolsTitle,
+    description: flowToolsDescription,
+  },
 };
 
 export default async function FlowToolsPage() {

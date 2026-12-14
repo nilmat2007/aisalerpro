@@ -14,6 +14,7 @@ import Lesson21PreviewPlayer from '@/components/Lesson21PreviewPlayer';
 import AllInOneUpsellBanner from '@/components/AllInOneUpsellBanner';
 import DramaOutputShowcase from '@/components/DramaOutputShowcase';
 import { getPriceInfo } from '@/lib/price-utils';
+import { COURSE_LESSON_COUNT } from '@/lib/all-in-one-pricing';
 
 function AnnouncementCard({ ann, onDismiss }: { ann: any; onDismiss: (id: string) => void }) {
   const [expanded, setExpanded] = useState(false);
@@ -24,7 +25,7 @@ function AnnouncementCard({ ann, onDismiss }: { ann: any; onDismiss: (id: string
       <div>
         <div className="flex justify-between items-start gap-3">
           <div className="flex items-center gap-2 mb-2">
-            <span className="px-2.5 py-0.5 bg-[var(--accent-dim)] border border-[var(--accent)] text-[var(--accent)] text-xs font-bold rounded-full">
+            <span className="px-2.5 py-0.5 bg-[var(--accent-dim)] border border-[var(--accent)] text-[var(--accent-text)] text-xs font-bold rounded-full">
               {ann.badge_text || '📢 ประกาศ'}
             </span>
             <h3 className="font-bold text-[var(--text-primary)]">{ann.title}</h3>
@@ -37,7 +38,7 @@ function AnnouncementCard({ ann, onDismiss }: { ann: any; onDismiss: (id: string
         {isLong && (
           <button
             onClick={() => setExpanded(!expanded)}
-            className="text-[var(--accent)] text-xs mt-2 hover:underline font-semibold"
+            className="text-[var(--accent-text)] text-xs mt-2 hover:underline font-semibold"
           >
             {expanded ? '▲ ย่อ' : '▼ อ่านเพิ่มเติม'}
           </button>
@@ -188,12 +189,12 @@ export default function DashboardClient({ user, profile, userTools, allTools, an
               <span className="puppap-badge-pro">
                 PRO · LIFETIME
               </span>
-              <span className="text-xs font-semibold text-[var(--accent)] hidden md:inline">
+              <span className="text-xs font-semibold text-[var(--accent-text)] hidden md:inline">
                 · คิดปุ๊บ คลิปปั๊บ 🔄
               </span>
             </div>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              สวัสดี, <span className="font-semibold text-[var(--accent)]">{displayName}</span>{' '}
+              สวัสดี, <span className="font-semibold text-[var(--accent-text)]">{displayName}</span>{' '}
               {user?.email && <span className="text-[var(--text-muted)]">({user.email})</span>}
             </p>
           </div>
@@ -325,7 +326,7 @@ export default function DashboardClient({ user, profile, userTools, allTools, an
             <div className="space-y-6">
               <section className="puppap-card p-5 sm:p-8 relative overflow-hidden border-2 border-[var(--border-accent)] bg-gradient-to-br from-[var(--bg-card)] via-[var(--bg-deep)] to-[var(--bg-card)] shadow-xl">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
-                  {/* ซ้าย: วิดีโอแนะนำคอร์สแนวตั้ง 9:16 (22 วิ) + ปุ่มซูมดูโปสเตอร์ 22 บทเรียน */}
+                  {/* ซ้าย: วิดีโอแนะนำคอร์สแนวตั้ง 9:16 (22 วิ) + ปุ่มซูมดูโปสเตอร์ {COURSE_LESSON_COUNT} บทเรียน */}
                   <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none">
                     <CourseHeroVideo
                       pageContext="dashboard"
@@ -352,7 +353,7 @@ export default function DashboardClient({ user, profile, userTools, allTools, an
                               🔥 ราคาเปิดตัว ฿{coursePrice.formattedPrice}
                             </span>
                             <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 flex items-center gap-1.5">
-                              <span>💡</span> ซื้อครั้งเดียวเรียนได้ตลอดชีพ (22 บท)
+                              <span>💡</span> ซื้อครั้งเดียวเรียนได้ตลอดชีพ ({COURSE_LESSON_COUNT} บท)
                             </span>
                           </>
                         )}
@@ -364,8 +365,8 @@ export default function DashboardClient({ user, profile, userTools, allTools, an
                         </h2>
                         <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-2 leading-relaxed">
                           {hasCourseAccess
-                            ? 'คุณมีสิทธิ์เข้าเรียนครบทั้ง 22 บทเรียนตลอดชีพ พร้อมโปรแกรมช่วยผลิตคลิป ดูซ้ำได้ทุกเวลาบนมือถือและคอมพิวเตอร์'
-                            : 'คู่มือสร้างรายได้แบบจับมือทำ 22 บทเรียนเต็ม ตั้งแต่ก้าวแรก ทำคลิปขายดุ สเกล 50-100 คลิป/สัปดาห์ ไม่ต้องออกกล้อง'}
+                            ? `คุณมีสิทธิ์เข้าเรียนครบทั้ง ${COURSE_LESSON_COUNT} บทเรียนตลอดชีพ พร้อมโปรแกรมช่วยผลิตคลิป ดูซ้ำได้ทุกเวลาบนมือถือและคอมพิวเตอร์`
+                            : `คู่มือสร้างรายได้แบบจับมือทำ ${COURSE_LESSON_COUNT} บทเรียนเต็ม ตั้งแต่ก้าวแรก ทำคลิปขายดุ สเกล 50-100 คลิป/สัปดาห์ ไม่ต้องออกกล้อง`}
                         </p>
                       </div>
 
@@ -391,7 +392,7 @@ export default function DashboardClient({ user, profile, userTools, allTools, an
                             href="/courses#curriculum"
                             className="puppap-btn-secondary py-3.5 px-5 text-center text-xs sm:text-sm font-bold text-[var(--text-secondary)] flex items-center justify-center"
                           >
-                            📑 ดูสารบัญ 22 บทเรียน
+                            📑 ดูสารบัญ {COURSE_LESSON_COUNT} บทเรียน
                           </Link>
                         </div>
                       ) : (
@@ -412,7 +413,7 @@ export default function DashboardClient({ user, profile, userTools, allTools, an
                               <span className="text-xs sm:text-sm font-bold text-[var(--text-secondary)]">
                                 เหลือเพียง
                               </span>
-                              <span className="text-5xl sm:text-6xl font-black text-[var(--accent)] tracking-tight leading-none puppap-price-hero">
+                              <span className="text-5xl sm:text-6xl font-black text-[var(--accent-text)] tracking-tight leading-none puppap-price-hero">
                                 ฿{coursePrice.formattedPrice}
                               </span>
                               <span className="text-base sm:text-lg font-extrabold text-[var(--text-secondary)]">
@@ -439,8 +440,8 @@ export default function DashboardClient({ user, profile, userTools, allTools, an
                               href="/courses#curriculum"
                               className="sm:flex-1 min-h-[42px] sm:min-h-[64px] py-2.5 px-4 rounded-2xl border-2 border-[var(--border-accent)] bg-transparent hover:bg-[var(--accent-dim)] text-[var(--text-primary)] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
                             >
-                              <span>📑 ดูสารบัญ 22 บท</span>
-                              <span className="text-[var(--accent)]">→</span>
+                              <span>📑 ดูสารบัญ {COURSE_LESSON_COUNT} บท</span>
+                              <span className="text-[var(--accent-text)]">→</span>
                             </Link>
                           </div>
 
@@ -481,13 +482,13 @@ export default function DashboardClient({ user, profile, userTools, allTools, an
         <section className="puppap-card p-5 sm:p-6 bg-[var(--bg-card)] border-[var(--border-light)]">
           <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
             <h3 className="text-sm sm:text-base font-black text-[var(--text-primary)] flex items-center gap-2">
-              <span className="text-[var(--accent)]">📌</span> วิธีเข้าเรียนและใช้งานง่ายๆ (สำหรับมือใหม่)
+              <span className="text-[var(--accent-text)]">📌</span> วิธีเข้าเรียนและใช้งานง่ายๆ (สำหรับมือใหม่)
             </h3>
             <a
               href="https://m.me/100083126689322"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-[var(--accent)] hover:underline font-bold flex items-center gap-1"
+              className="text-xs text-[var(--accent-text)] hover:underline font-bold flex items-center gap-1"
             >
               <span>💬 สอบถามแอดมินทางแชท</span>
               <span>→</span>
@@ -514,7 +515,7 @@ export default function DashboardClient({ user, profile, userTools, allTools, an
               <div className="space-y-1">
                 <h4 className="text-sm font-bold text-[var(--text-primary)]">กดปุ่มเข้าห้องเรียน</h4>
                 <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-                  กดปุ่มสีแดง &quot;เข้าห้องเรียน&quot; ด้านบน จะพบสารบัญวิดีโอ 22 บทเรียนพร้อมเรียนทันที
+                  กดปุ่มสีแดง &quot;เข้าห้องเรียน&quot; ด้านบน จะพบสารบัญวิดีโอ {COURSE_LESSON_COUNT} บทเรียนพร้อมเรียนทันที
                 </p>
               </div>
             </div>
@@ -540,11 +541,11 @@ export default function DashboardClient({ user, profile, userTools, allTools, an
         <div>
           <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
             <h2 className="text-xl font-bold flex items-center gap-2 text-[var(--text-primary)]">
-              <span className="text-[var(--accent)]">❖</span> สตูดิโอ Flow Tools ของคุณ
+              <span className="text-[var(--accent-text)]">❖</span> สตูดิโอ Flow Tools ของคุณ
             </h2>
             <Link
               href="/flow-tools"
-              className="text-xs text-[var(--accent)] hover:underline font-bold flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--accent-dim)] border border-[var(--border-accent)]"
+              className="text-xs text-[var(--accent-text)] hover:underline font-bold flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--accent-dim)] border border-[var(--border-accent)]"
             >
               <span>ดูเครื่องมือ Flow ทั้งหมด ({flowTools?.length || 0} ตัว)</span>
               <span>→</span>
@@ -567,7 +568,7 @@ export default function DashboardClient({ user, profile, userTools, allTools, an
 
         {/* License Activation */}
         <div id="unlock-box" className="puppap-card p-6 mt-12 max-w-xl mx-auto relative overflow-hidden">
-          <h3 className="text-lg font-bold mb-1.5 flex items-center gap-2 text-[var(--accent)]">
+          <h3 className="text-lg font-bold mb-1.5 flex items-center gap-2 text-[var(--accent-text)]">
             🔑 มีรหัสปลดล็อก หรือ รหัสผ่านเดิมที่เคยซื้อไว้?
           </h3>
           <p className="text-xs sm:text-sm text-[var(--text-secondary)] mb-4 leading-relaxed">

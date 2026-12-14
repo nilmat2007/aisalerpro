@@ -6,12 +6,15 @@ import Link from 'next/link';
 import { formatToolUpdateDate } from '@/lib/date-utils';
 import ThemeToggle from '@/components/ThemeToggle';
 import AllInOneUpsellBanner from '@/components/AllInOneUpsellBanner';
-import DramaOutputShowcase, { hasToolOutputShowcase } from '@/components/DramaOutputShowcase';
+import { hasToolOutputShowcase } from '@/components/DramaOutputShowcase';
+import { DeferredDramaOutputShowcase } from '@/components/DeferredBelowFold';
 import ToolDemoWalkthroughVideo, {
   hasToolDemoWalkthrough,
 } from '@/components/ToolDemoWalkthroughVideo';
 import { getPriceInfo } from '@/lib/price-utils';
+import { COURSE_LESSON_COUNT } from '@/lib/all-in-one-pricing';
 import { getToolFlowLink, getToolTutorialEmbedUrl } from '@/lib/sanitize-tool';
+import { parseStructuredDescription } from '@/lib/tool-description';
 
 export default function ToolGuideClient({
   slug,
@@ -22,6 +25,9 @@ export default function ToolGuideClient({
   trialFlowUrl = '',
   initialFlowUrl = '',
   initialTutorialVideoUrl = '',
+  initialTool = null,
+  initialGuides = [],
+  initialAllTools = [],
 }: {
   slug: string;
   hasAccess: boolean;
@@ -31,13 +37,16 @@ export default function ToolGuideClient({
   trialFlowUrl?: string;
   initialFlowUrl?: string;
   initialTutorialVideoUrl?: string;
+  initialTool?: any;
+  initialGuides?: any[];
+  initialAllTools?: any[];
 }) {
   const router = useRouter();
 
-  const [tool, setTool] = useState<any>(null);
-  const [allTools, setAllTools] = useState<any[]>([]);
-  const [guideSections, setGuideSections] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [tool, setTool] = useState<any>(initialTool);
+  const [allTools, setAllTools] = useState<any[]>(initialAllTools);
+  const [guideSections, setGuideSections] = useState<any[]>(initialGuides);
+  const [loading, setLoading] = useState(!initialTool);
   const [isUnlocked, setIsUnlocked] = useState(hasAccess);
   const [unlockedFlowUrl, setUnlockedFlowUrl] = useState(initialFlowUrl);
   const [unlockedTutorialVideoUrl, setUnlockedTutorialVideoUrl] = useState(initialTutorialVideoUrl);
@@ -94,6 +103,8 @@ export default function ToolGuideClient({
   };
 
   useEffect(() => {
+    if (initialTool) return;
+
     async function fetchData() {
       try {
         const res = await fetch(`/api/tools`);
@@ -123,7 +134,7 @@ export default function ToolGuideClient({
     if (slug) {
       fetchData();
     }
-  }, [slug, router]);
+  }, [slug, router, initialTool, hasAccess]);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -204,26 +215,61 @@ export default function ToolGuideClient({
       </div>
 
       {/* Header */}
-      <header className="text-center pt-8 pb-10 px-4 flex flex-col items-center">
+      <header className="text-center pt-5 pb-6 px-4 flex flex-col items-center">
         {tool.logo_url ? (
-          <img src={tool.logo_url} alt={tool.name} className="w-28 h-28 rounded-3xl object-cover border-2 border-[var(--border)] bg-white shadow-md hover:scale-105 transition-transform duration-300 mb-6" />
+          <img
+            src={`/images/thumbs/${slug}.webp`}
+            onError={(e) => {
+              const el = e.currentTarget;
+              if (el.src !== tool.logo_url) el.src = tool.logo_url;
+            }}
+            alt={tool.name}
+            width={96}
+            height={96}
+            fetchPriority="high"
+            decoding="async"
+            className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl sm:rounded-3xl object-cover border-2 border-[var(--border)] bg-white shadow-md hover:scale-105 transition-transform duration-300 mb-4"
+          />
         ) : (
-          <div className="w-28 h-28 rounded-3xl bg-[var(--accent)] text-white border-2 border-[var(--border)] shadow-md flex items-center justify-center text-5xl mb-6">
+          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl sm:rounded-3xl bg-[var(--accent)] text-white border-2 border-[var(--border)] shadow-md flex items-center justify-center text-4xl sm:text-5xl mb-4">
             {tool.icon}
           </div>
         )}
         
-        <h1 className="text-3xl md:text-5xl font-black mb-4 text-[var(--text-primary)] tracking-tight">
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-black mb-3 text-[var(--text-primary)] tracking-tight leading-tight">
           {tool.name}
         </h1>
-        <p className="text-[var(--text-secondary)] text-base md:text-lg max-w-xl mx-auto leading-relaxed">
-          {tool.description}
-        </p>
+        {(() => {
+          const parsed = parseStructuredDescription(tool.description);
+          if (!parsed.lead && parsed.bullets.length === 0) return null;
+          return (
+            <div className="max-w-xl mx-auto space-y-2.5 text-center">
+              {parsed.lead && (
+                <p className="text-[var(--text-secondary)] text-sm sm:text-base md:text-lg leading-relaxed font-medium">
+                  {parsed.lead}
+                </p>
+              )}
+              {parsed.bullets.length > 0 && (
+                <ul className="text-left inline-block space-y-1.5 bg-[var(--bg-card)] border border-[var(--border-light)] rounded-2xl px-4 py-3 text-xs sm:text-sm text-[var(--text-secondary)] shadow-xs">
+                  {parsed.bullets.map((bullet, idx) => (
+                    <li key={idx} className="flex items-start gap-2 leading-snug">
+                      <span className="text-[var(--accent-text)] font-bold shrink-0 mt-0.5" aria-hidden="true">✓</span>
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Version & Update Date Badges */}
         <div className="flex items-center justify-center gap-2.5 mt-3 flex-wrap">
           {tool.version && (
-            <span className="px-3 py-1 bg-[var(--accent-dim)] border border-[var(--border-accent)] text-[var(--accent)] font-mono text-xs rounded-full font-bold">
+            <span
+              data-testid="tool-version-badge"
+              className="px-3 py-1 bg-[var(--accent-dim)] border border-[var(--border-accent)] text-[var(--accent-text)] font-mono text-xs rounded-full font-bold"
+            >
               📦 เวอร์ชัน {tool.version}
             </span>
           )}
@@ -254,11 +300,11 @@ export default function ToolGuideClient({
           </div>
         )}
 
-        {/* 🎬 Real Output Cinema Stage (puppap-drama, puppap-talking-3d, puppap-renovate) */}
+        {/* 🎬 Real Output Cinema Stage (Deferred below fold) */}
         {hasToolOutputShowcase(slug) && (
           <div id="tool-output-showcase" className="mt-7 w-full scroll-mt-6">
-            <DramaOutputShowcase
-              toolSlug={slug}
+            <DeferredDramaOutputShowcase
+              toolSlug={slug as any}
               isUnlocked={isUnlocked}
               priceFormatted={priceInfo.formattedPrice}
               checkoutHref={`/checkout/${slug}`}
@@ -322,7 +368,7 @@ export default function ToolGuideClient({
                   <span className="text-sm sm:text-base text-[var(--text-muted)] line-through font-semibold">
                     ราคาปกติ ฿{priceInfo.formattedOriginal}
                   </span>
-                  <span className="text-3xl sm:text-4xl font-black text-[var(--accent)] leading-none">
+                  <span className="text-3xl sm:text-4xl font-black text-[var(--accent-text)] leading-none">
                     ฿{priceInfo.formattedPrice}
                   </span>
                   <span className="text-sm font-bold text-[var(--text-secondary)]">
@@ -351,10 +397,10 @@ export default function ToolGuideClient({
                   <div className="mt-3 p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-left space-y-1.5">
                     <div className="text-xs sm:text-sm font-black text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
                       <span>🎁</span>
-                      <span>โปรโมชันสุดคุ้ม! สมัครคอร์สเรียนเพียง ฿159 ได้ครบคอร์ส 22 บท + แถมฟรี 2 เครื่องมือ AI มูลค่ารวม ฿598 (แยกซื้อชิ้นละ ฿299)</span>
+                      <span>โปรโมชันสุดคุ้ม! สมัครคอร์สเรียนเพียง ฿159 ได้ครบคอร์ส {COURSE_LESSON_COUNT} บท + แถมฟรี 2 เครื่องมือ AI มูลค่ารวม ฿598 (แยกซื้อชิ้นละ ฿299)</span>
                     </div>
                     <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                      ไม่ว่าคุณจะกดซื้อเครื่องมือนี้ ฿299 หรือสมัครคอร์สเรียน <strong>ปั้นนายหน้า TikTok ด้วย AI (฿159)</strong> ระบบจะปลดล็อกให้ครบทั้ง <strong>คอร์สเรียน 22 บท + PUP PAP Fashion Studio + PUPPAP AI UGC Product</strong> พร้อมกันทันที!
+                      ไม่ว่าคุณจะกดซื้อเครื่องมือนี้ ฿299 หรือสมัครคอร์สเรียน <strong>ปั้นนายหน้า TikTok ด้วย AI (฿159)</strong> ระบบจะปลดล็อกให้ครบทั้ง <strong>คอร์สเรียน {COURSE_LESSON_COUNT} บท + PUP PAP Fashion Studio + PUPPAP AI UGC Product</strong> พร้อมกันทันที!
                     </p>
                   </div>
                 )}
@@ -510,19 +556,26 @@ export default function ToolGuideClient({
                   />
 
                   {/* Watermark from Server Session Email (Deterrent) */}
-                  <div className="absolute top-3 left-3 z-30 pointer-events-none select-none flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/65 backdrop-blur-xs border border-white/15 text-xs font-mono text-white/75 tracking-wide shadow-xs">
+                  <div className="absolute top-3 left-3 z-30 pointer-events-none select-none flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/75 border border-white/15 text-xs font-mono text-white/80 tracking-wide shadow-xs">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                     <span>{userEmail || 'สมาชิก PUP PAP AI'}</span>
                   </div>
 
-                  {/* Smart Fullscreen Button */}
+                  {/* Smart Fullscreen Button (Inline SVG) */}
                   <button
                     type="button"
                     onClick={toggleFullscreen}
-                    className="absolute top-3 right-3 z-30 px-2.5 py-1 rounded-lg bg-black/65 hover:bg-black/85 backdrop-blur-xs text-white/85 hover:text-white text-xs font-semibold flex items-center gap-1.5 border border-white/20 transition-all shadow-md active:scale-95"
+                    className="absolute top-3 right-3 z-30 px-2.5 py-1 rounded-lg bg-black/75 hover:bg-black/90 text-white/90 hover:text-white text-xs font-semibold flex items-center gap-1.5 border border-white/20 transition-transform shadow-md active:scale-95 cursor-pointer"
                     title={isFullscreen ? 'ย่อหน้าจอ' : 'ขยายเต็มจอ (Smart Fullscreen)'}
                   >
-                    <span>{isFullscreen ? '🗗 ย่อจอ' : '⛶ เต็มจอ'}</span>
+                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                      {isFullscreen ? (
+                        <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+                      ) : (
+                        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+                      )}
+                    </svg>
+                    <span>{isFullscreen ? 'ย่อจอ' : 'เต็มจอ'}</span>
                   </button>
                 </div>
               ) : (
@@ -535,7 +588,7 @@ export default function ToolGuideClient({
                       คลิปสอนใช้งานสำหรับสมาชิกที่ปลดล็อกเครื่องมือแล้ว
                     </h3>
                     <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
-                      ปลดล็อกเครื่องมือนี้เพียง ฿{priceInfo.formattedPrice} (แถมฟรีคอร์สเรียน 22 บท + เครื่องมือ AI ครบ 3 รายการ) เพื่อรับชมคลิปสอนแบบจับมือทำและเปิดใช้งานเครื่องมือได้ทันทีครับ
+                      ปลดล็อกเครื่องมือนี้เพียง ฿{priceInfo.formattedPrice} (แถมฟรีคอร์สเรียน {COURSE_LESSON_COUNT} บท + เครื่องมือ AI ครบ 3 รายการ) เพื่อรับชมคลิปสอนแบบจับมือทำและเปิดใช้งานเครื่องมือได้ทันทีครับ
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                       <Link
@@ -594,9 +647,9 @@ export default function ToolGuideClient({
             : 'bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 neon-border relative overflow-hidden';
 
           return (
-            <div key={section.id || idx} className={sectionClasses}>
+            <div key={section.id || idx} className={`${sectionClasses} puppap-cv-section`}>
               {!isHighlight && !isTip && (
-                <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-3xl -mr-16 -mt-16"></div>
+                <div className="hidden md:block absolute top-0 right-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-3xl -mr-16 -mt-16"></div>
               )}
               <h2 className="text-2xl font-semibold mb-6 flex items-center gap-3 !text-white" style={{ color: '#ffffff' }}>
                 <span className="text-3xl">{section.icon}</span> {section.title}
@@ -655,14 +708,46 @@ export default function ToolGuideClient({
                           );
                         })()}
 
-                        {/* Images */}
+                        {/* Images (serve WebP sibling for local guide PNGs + lazy load + dimensions) */}
                         {step.image_urls && step.image_urls.length > 0 && (
                           <div className="mt-4 space-y-3">
-                            {step.image_urls.map((url: string, i: number) => (
-                              <div key={i} className="rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
-                                <img src={url} alt={`Step ${step.step_number}`} className="w-full h-auto object-contain" />
-                              </div>
-                            ))}
+                            {step.image_urls.map((url: string, i: number) => {
+                              const isLocalGuidePng =
+                                typeof url === 'string' &&
+                                url.startsWith('/images/guide-') &&
+                                /\.png$/i.test(url);
+                              const webpUrl = isLocalGuidePng
+                                ? url.replace(/\.png$/i, '.webp')
+                                : null;
+                              return (
+                                <div key={i} className="rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
+                                  {webpUrl ? (
+                                    <picture>
+                                      <source srcSet={webpUrl} type="image/webp" />
+                                      <img
+                                        src={url}
+                                        alt={`Step ${step.step_number}`}
+                                        width={1200}
+                                        height={675}
+                                        loading="lazy"
+                                        decoding="async"
+                                        className="w-full h-auto object-contain"
+                                      />
+                                    </picture>
+                                  ) : (
+                                    <img
+                                      src={url}
+                                      alt={`Step ${step.step_number}`}
+                                      width={1200}
+                                      height={675}
+                                      loading="lazy"
+                                      decoding="async"
+                                      className="w-full h-auto object-contain"
+                                    />
+                                  )}
+                                </div>
+                              );
+                            })}
                             {step.image_caption && (
                               <p className="text-center text-slate-500 text-sm">📸 {step.image_caption}</p>
                             )}

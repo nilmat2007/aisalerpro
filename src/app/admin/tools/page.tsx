@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { compressImageForUpload } from '@/lib/image-upload-compress'
 import { showSuccess, showError, showConfirmDelete, showLoading, closeLoading } from '@/lib/swal'
 import { LoadingSpinner } from '@/components/AdminUI'
 import { formatToolUpdateDate } from '@/lib/date-utils'
@@ -42,9 +43,12 @@ export default function AdminToolsPage() {
     setUploading(type)
     try {
       const supabase = createClient()
-      const ext = file.name.split('.').pop()
+      const maxDim = type === 'logo' ? 512 : 1200
+      const { blob, ext, contentType } = await compressImageForUpload(file, maxDim)
       const fileName = `${type}_${Date.now()}.${ext}`
-      const { error } = await supabase.storage.from('tool-images').upload(fileName, file)
+      const { error } = await supabase.storage
+        .from('tool-images')
+        .upload(fileName, blob, { contentType, cacheControl: '31536000' })
       if (error) throw error
       const { data: { publicUrl } } = supabase.storage.from('tool-images').getPublicUrl(fileName)
       if (type === 'poster') {

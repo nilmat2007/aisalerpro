@@ -7,21 +7,26 @@ import CourseHeroVideo from '@/components/CourseHeroVideo';
 import CoursePosterLightbox from '@/components/CoursePosterLightbox';
 import CourseCoreHighlights from '@/components/CourseCoreHighlights';
 import CourseBonusToolsShowcase from '@/components/CourseBonusToolsShowcase';
-import Lesson21PreviewPlayer from '@/components/Lesson21PreviewPlayer';
-import AllInOneUpsellBanner from '@/components/AllInOneUpsellBanner';
+import {
+  DeferredAllInOneUpsellBanner as AllInOneUpsellBanner,
+  DeferredLesson21PreviewPlayer,
+} from '@/components/DeferredBelowFold';
 import { getPriceInfo } from '@/lib/price-utils';
+import { COURSE_LESSON_COUNT } from '@/lib/all-in-one-pricing';
 import { captureUtmContent, fbViewContent } from '@/lib/meta-pixel';
 
 interface CoursesClientProps {
   course: any;
   hasAccess: boolean;
   user: any | null;
+  allTools?: any[] | null;
 }
 
 export default function CoursesClient({
   course,
   hasAccess,
   user,
+  allTools = null,
 }: CoursesClientProps) {
   const feat = (typeof course?.features === 'object' && course?.features !== null) ? course.features : {};
   const lessons = Array.isArray(feat.lessons) ? feat.lessons : [];
@@ -104,45 +109,47 @@ export default function CoursesClient({
 
   return (
     <div className="min-h-screen text-[var(--text-primary)] flex flex-col transition-colors duration-200">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-[var(--bg-card)]/90 backdrop-blur-md border-b border-[var(--border-light)] shadow-xs">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 group">
+      {/* Top Navbar (Sticky 1-Row Top Bar; Mobile Shortcut Row scrolls away below) */}
+      <header className="sticky top-0 z-40 w-full bg-[var(--bg-card)]/92 backdrop-blur-md border-b border-[var(--border-light)] shadow-xs">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2 sm:gap-3 group shrink-0 min-w-0">
             <img
               src="/images/logo-puppap-ai.png"
               alt="PUP PAP AI"
-              className="w-10 h-10 rounded-2xl object-cover border-[1.5px] border-[var(--border)] bg-white shadow-xs group-hover:scale-105 transition-transform"
+              width={36}
+              height={36}
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover border-[1.5px] border-[var(--border)] bg-white shadow-xs group-hover:scale-105 transition-transform shrink-0"
             />
-            <div>
-              <span className="font-extrabold text-base sm:text-lg tracking-tight text-[var(--text-primary)]">
-                PUP PAP <span className="text-[var(--accent)]">AI</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-extrabold text-sm sm:text-lg tracking-tight text-[var(--text-primary)] whitespace-nowrap">
+                PUP PAP <span className="text-[var(--accent-text)]">AI</span>
               </span>
-              <span className="hidden sm:inline-block ml-2 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--accent-dim)] text-[var(--accent)] border border-[var(--border-accent)]">
+              <span className="hidden lg:inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--accent-dim)] text-[var(--accent-text)] border border-[var(--border-accent)] whitespace-nowrap">
                 COURSE ACADEMY
               </span>
             </div>
           </Link>
 
-          <nav className="flex items-center gap-2.5 sm:gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <Link
               href="/"
-              className="text-xs sm:text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] px-2 py-1"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--accent-text)] bg-[var(--bg-deep)] border border-[var(--border-light)] transition-colors whitespace-nowrap"
             >
-              หน้าหลัก
+              <span>🏠 หน้าหลัก</span>
             </Link>
             <Link
               href="/flow-tools"
-              className="text-xs sm:text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] px-2 py-1"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--accent-text)] bg-[var(--accent-dim)] border border-[var(--border-accent)] transition-colors whitespace-nowrap"
             >
-              เครื่องมือ Flow
+              <span>✨ เครื่องมือ Flow</span>
             </Link>
 
-            <ThemeToggle size="sm" />
+            <ThemeToggle variant="segmented" size="sm" />
 
             {hasAccess ? (
               <Link
                 href={`/course/${course?.slug || 'tiktok-ai-affiliate'}`}
-                className="puppap-btn-primary px-4 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm"
+                className="puppap-btn-primary min-h-[38px] px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0"
               >
                 <span>เข้าห้องเรียน</span>
                 <span>→</span>
@@ -150,19 +157,42 @@ export default function CoursesClient({
             ) : (
               <Link
                 href={`/checkout/${course?.slug || 'tiktok-ai-affiliate'}`}
-                className="puppap-btn-primary px-4 py-1.5 text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm"
+                className="puppap-btn-primary min-h-[38px] px-2.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-black flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0"
               >
-                <span>🛒 สมัครเรียน ฿{priceInfo.formattedPrice}</span>
+                <span aria-hidden="true">🛒</span>
+                <span className="sm:hidden">฿{priceInfo.formattedPrice}</span>
+                <span className="hidden sm:inline">สมัครเรียน ฿{priceInfo.formattedPrice}</span>
               </Link>
             )}
-          </nav>
+          </div>
         </div>
       </header>
+
+      {/* Mobile Shortcut Row (Non-Sticky — scrolls away cleanly to maximize reading area) */}
+      <nav
+        aria-label="ทางลัดเมนูลัดบนมือถือ"
+        className="md:hidden w-full bg-[var(--bg-card)]/95 border-b border-[var(--border-light)] px-3 py-2"
+      >
+        <div className="max-w-6xl mx-auto grid grid-cols-2 gap-2">
+          <Link
+            href="/"
+            className="min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--text-primary)] bg-[var(--bg-deep)] border border-[var(--border)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
+          >
+            <span>🏠 หน้าหลัก</span>
+          </Link>
+          <Link
+            href="/flow-tools"
+            className="min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--accent-text)] bg-[var(--accent-dim)] border border-[var(--border-accent)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
+          >
+            <span>✨ เครื่องมือ Flow</span>
+          </Link>
+        </div>
+      </nav>
 
       {/* Hero Section with Full Course Poster + Giant Launch Price + Paired CTA & Curriculum Buttons */}
       <section className="relative py-10 sm:py-14 px-4 sm:px-6 overflow-hidden border-b border-[var(--border-light)] bg-gradient-to-b from-[var(--bg-secondary)]/50 to-[var(--bg-primary)]">
         <div className="max-w-5xl mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* ซ้าย (หรือด้านบนบนมือถือ): วิดีโอแนะนำคอร์สแนวตั้ง 9:16 (22 วิ) + ปุ่มซูมดูโปสเตอร์ 22 บทเรียน */}
+          {/* ซ้าย (หรือด้านบนบนมือถือ): วิดีโอแนะนำคอร์สแนวตั้ง 9:16 (22 วิ) + ปุ่มซูมดูโปสเตอร์ {COURSE_LESSON_COUNT} บทเรียน */}
           <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none">
             <CourseHeroVideo
               pageContext="courses"
@@ -189,26 +219,26 @@ export default function CoursesClient({
             </div>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-[var(--text-primary)] leading-tight">
-              ปั้นนายหน้า TikTok ด้วย <span className="text-[var(--accent)]">AI ปักตะกร้า</span>
+              ปั้นนายหน้า TikTok ด้วย <span className="text-[var(--accent-text)]">AI ปักตะกร้า</span>
             </h1>
 
             <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-              คู่มือสร้างรายได้แบบจับมือทำ {lessons.length || 22} บทเรียนเต็ม ตั้งแต่ก้าวแรก เจาะลึก Google Flow ตัวใหม่ ทำคลิปขายดุ สเกล 50-100 คลิป/สัปดาห์
+              คู่มือสร้างรายได้แบบจับมือทำ {lessons.length || COURSE_LESSON_COUNT} บทเรียนเต็ม ตั้งแต่ก้าวแรก เจาะลึก Google Flow ตัวใหม่ ทำคลิปขายดุ สเกล 50-100 คลิป/สัปดาห์
               และเทคนิคละครสั้น/แอนิเมชั่นบนมือถือ โดยไม่ต้องออกกล้อง เหมาะสำหรับคนทุกเพศทุกวัยแม้ไม่มีพื้นฐานคอมพิวเตอร์
             </p>
 
             {/* Quick Stats Grid */}
             <div className="grid grid-cols-3 gap-3 pt-1">
               <div className="puppap-card p-3 text-center">
-                <div className="text-xl sm:text-2xl font-black text-[var(--accent)]">{lessons.length || 22}</div>
+                <div className="text-xl sm:text-2xl font-black text-[var(--accent-text)]">{lessons.length || COURSE_LESSON_COUNT}</div>
                 <div className="text-xs text-[var(--text-muted)] font-medium mt-0.5">บทเรียนเข้มข้น</div>
               </div>
               <div className="puppap-card p-3 text-center">
-                <div className="text-xl sm:text-2xl font-black text-[var(--accent)]">{modules.length || 5}</div>
+                <div className="text-xl sm:text-2xl font-black text-[var(--accent-text)]">{modules.length || 5}</div>
                 <div className="text-xs text-[var(--text-muted)] font-medium mt-0.5">โมดูลปฏิบัติการ</div>
               </div>
               <div className="puppap-card p-3 text-center">
-                <div className="text-xl sm:text-2xl font-black text-[var(--accent)]">∞</div>
+                <div className="text-xl sm:text-2xl font-black text-[var(--accent-text)]">∞</div>
                 <div className="text-xs text-[var(--text-muted)] font-medium mt-0.5">ดูซ้ำได้ตลอดชีพ</div>
               </div>
             </div>
@@ -235,7 +265,7 @@ export default function CoursesClient({
                     <span className="text-xs sm:text-sm font-bold text-[var(--text-secondary)]">
                       เหลือเพียง
                     </span>
-                    <span className="text-5xl sm:text-6xl font-black text-[var(--accent)] tracking-tight leading-none puppap-price-hero">
+                    <span className="text-5xl sm:text-6xl font-black text-[var(--accent-text)] tracking-tight leading-none puppap-price-hero">
                       ฿{priceInfo.formattedPrice}
                     </span>
                     <span className="text-base sm:text-lg font-extrabold text-[var(--text-secondary)]">
@@ -270,9 +300,10 @@ export default function CoursesClient({
                       </button>
                     </div>
 
-                    {/* All-in-One 999 VIP Package Upsell (puppap-all-in-one) immediately after ดูสารบัญ 22 บท */}
+                    {/* All-in-One 999 VIP Package Upsell (puppap-all-in-one, deferred below fold + SSR tools prop) */}
                     <AllInOneUpsellBanner
                       variant="compact"
+                      tools={allTools}
                       currentToolSlug={course?.slug || 'tiktok-ai-affiliate'}
                       source="courses_banner"
                       className="mt-2"
@@ -301,14 +332,14 @@ export default function CoursesClient({
                       <button
                         type="button"
                         onClick={scrollToPreviewAndPlay}
-                        className="text-xs sm:text-sm font-extrabold text-[var(--accent)] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
+                        className="text-xs sm:text-sm font-extrabold text-[var(--accent-text)] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <span>🎬 ดูวิดีโอตัวอย่างบทที่ 21 (ฟรี 1 นาที) ↓</span>
                       </button>
                       <span className="text-[var(--text-muted)]">•</span>
                       <Link
                         href={`/course/${course?.slug || 'tiktok-ai-affiliate'}?lesson=1`}
-                        className="text-xs sm:text-sm font-bold text-[var(--text-secondary)] hover:text-[var(--accent)] hover:underline inline-flex items-center gap-1"
+                        className="text-xs sm:text-sm font-bold text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:underline inline-flex items-center gap-1"
                       >
                         <span>🎁 ดูบทที่ 1 เต็มบทฟรี</span>
                       </Link>
@@ -331,9 +362,10 @@ export default function CoursesClient({
 
           {!hasAccess && (
             <div className="lg:col-span-12 pt-2 border-t border-[var(--border-light)]/70">
-              {/* All-in-One 799 VIP Package Upsell (puppap-all-in-one) Spanning Full Width for Balanced Desktop Grid */}
+              {/* All-in-One VIP Package Upsell (puppap-all-in-one, deferred below fold + SSR tools prop) */}
               <AllInOneUpsellBanner
                 variant="hero"
+                tools={allTools}
                 currentToolSlug={course?.slug || 'tiktok-ai-affiliate'}
                 source="courses_banner"
               />
@@ -342,9 +374,9 @@ export default function CoursesClient({
         </div>
       </section>
 
-      {/* Featured 1-Minute Lesson 21 Video Preview Section (Positioned right between Hero & Curriculum) */}
+      {/* Featured 1-Minute Lesson 21 Video Preview Section (Deferred below fold) */}
       <section className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-8 sm:pt-12">
-        <Lesson21PreviewPlayer
+        <DeferredLesson21PreviewPlayer
           hasAccess={hasAccess}
           courseSlug={course?.slug || 'tiktok-ai-affiliate'}
           priceFormatted={priceInfo.formattedPrice}
@@ -356,10 +388,10 @@ export default function CoursesClient({
       </section>
 
       {/* Main Content: Curriculum Overview */}
-      <main id="curriculum" className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-10 scroll-mt-20">
+      <main id="curriculum" className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-10 scroll-mt-20 puppap-cv-section">
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-[var(--text-primary)] mb-2 flex items-center gap-2">
-            <span className="text-[var(--accent)]">❖</span> สารบัญ {lessons.length || 22} บทเรียน (Curriculum)
+            <span className="text-[var(--accent-text)]">❖</span> สารบัญ {lessons.length || COURSE_LESSON_COUNT} บทเรียน (Curriculum)
           </h2>
           <p className="text-sm text-[var(--text-secondary)]">
             จัดเรียงตามลำดับการเรียนรู้ จากพื้นฐาน สู่การลงมือปฏิบัติจริง และขยายผลกำไร
@@ -373,7 +405,7 @@ export default function CoursesClient({
             return (
               <div
                 key={mod.id}
-                className="puppap-card overflow-hidden border-[var(--border-light)] transition-all"
+                className="puppap-card overflow-hidden border-[var(--border-light)]"
               >
                 {/* Module Header Toggle */}
                 <button
@@ -390,7 +422,7 @@ export default function CoursesClient({
                     <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--bg-deep)] border border-[var(--border-light)] text-[var(--text-secondary)]">
                       {mod.lessons.length} บท
                     </span>
-                    <span className="text-base text-[var(--accent)] font-bold">
+                    <span className="text-base text-[var(--accent-text)] font-bold">
                       {isExpanded ? '▲' : '▼'}
                     </span>
                   </div>
@@ -405,7 +437,7 @@ export default function CoursesClient({
                         className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--bg-deep)] transition-colors"
                       >
                         <div className="flex items-start gap-3">
-                          <span className="w-6 h-6 rounded-lg bg-[var(--accent-dim)] text-[var(--accent)] font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                          <span className="w-6 h-6 rounded-lg bg-[var(--accent-dim)] text-[var(--accent-text)] font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                             {lesson.id}
                           </span>
                           <div>
@@ -433,7 +465,7 @@ export default function CoursesClient({
                                 </span>
                               )}
                               {(lesson.promptStepCount ?? lesson.prompts?.length ?? 0) > 0 && (
-                                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[var(--accent-dim)] text-[var(--accent)] border border-[var(--border-accent)] font-bold">
+                                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[var(--accent-dim)] text-[var(--accent-text)] border border-[var(--border-accent)] font-bold">
                                   📋 แจกฟรี {lesson.promptStepCount ?? lesson.prompts?.length ?? 0} Prompt
                                 </span>
                               )}
@@ -445,7 +477,7 @@ export default function CoursesClient({
                               <ul className="mt-2 space-y-1 text-xs text-[var(--text-muted)]">
                                 {lesson.key_points.map((pt: string, idx: number) => (
                                   <li key={idx} className="flex items-start gap-1.5">
-                                    <span className="text-[var(--accent)] font-bold">•</span>
+                                    <span className="text-[var(--accent-text)] font-bold">•</span>
                                     <span>{pt}</span>
                                   </li>
                                 ))}
@@ -456,7 +488,7 @@ export default function CoursesClient({
 
                         <div className="flex items-center gap-2 self-end sm:self-center shrink-0 flex-wrap">
                           {lesson.flow_tool_slug && (
-                            <span className="text-xs px-2.5 py-0.5 rounded bg-[var(--bg-deep)] border border-[var(--border-light)] text-[var(--accent)] font-semibold">
+                            <span className="text-xs px-2.5 py-0.5 rounded bg-[var(--bg-deep)] border border-[var(--border-light)] text-[var(--accent-text)] font-semibold">
                               ใช้ Flow Tool
                             </span>
                           )}
@@ -517,7 +549,7 @@ export default function CoursesClient({
             {/* ขวา: จุดเด่น 3 แกนหลัก + ปุ่มสมัครเรียน */}
             <div className="lg:col-span-7 space-y-5 text-center lg:text-left">
               <div className="space-y-1.5">
-                <span className="inline-block px-3 py-0.5 rounded-full bg-[var(--accent-dim)] border border-[var(--border-accent)] text-[var(--accent)] text-xs font-extrabold">
+                <span className="inline-block px-3 py-0.5 rounded-full bg-[var(--accent-dim)] border border-[var(--border-accent)] text-[var(--accent-text)] text-xs font-extrabold">
                   ✨ คอร์สออนไลน์สุดคุ้ม อัปเดตปี 2026
                 </span>
                 <h3 className="text-xl sm:text-2xl font-black text-[var(--text-primary)]">
@@ -571,7 +603,7 @@ export default function CoursesClient({
                 {!hasAccess && (
                   <div className="text-sm sm:text-base font-bold text-[var(--text-secondary)]">
                     ราคาเปิดตัวเพียง{' '}
-                    <span className="text-2xl sm:text-3xl font-black text-[var(--accent)]">
+                    <span className="text-2xl sm:text-3xl font-black text-[var(--accent-text)]">
                       ฿{priceInfo.formattedPrice} บาท
                     </span>{' '}
                     (แถมฟรี 2 เครื่องมือ AI มูลค่ารวม ฿598)
@@ -653,7 +685,7 @@ export default function CoursesClient({
               href="https://m.me/100083126689322"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs sm:text-sm text-[var(--accent)] hover:underline font-bold inline-flex items-center gap-1"
+              className="text-xs sm:text-sm text-[var(--accent-text)] hover:underline font-bold inline-flex items-center gap-1"
             >
               <span>💬 หากติดปัญหาหรือสอบถามข้อมูลเพิ่มเติม ทักแชทแอดมินได้ตลอดเวลา</span>
               <span>→</span>
@@ -662,9 +694,9 @@ export default function CoursesClient({
         </section>
       </main>
 
-      {/* Mobile Sticky Bottom Buy Bar (เฉพาะผู้ที่ยังไม่ได้ซื้อคอร์สบนมือถือ) */}
+      {/* Mobile Sticky Bottom Buy Bar (solid translucent bg on mobile) */}
       {!hasAccess && (
-        <div className="fixed bottom-0 inset-x-0 z-40 sm:hidden bg-[var(--bg-card)]/95 backdrop-blur-md border-t-2 border-[var(--border-accent)] px-3.5 py-2.5 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]">
+        <div className="fixed bottom-0 inset-x-0 z-40 sm:hidden bg-[var(--bg-card)]/96 border-t-2 border-[var(--border-accent)] px-3.5 py-2.5 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]">
           <div className="max-w-md mx-auto flex items-center justify-between gap-3">
             <div className="shrink-0">
               <div className="flex items-center gap-1.5">
@@ -672,7 +704,7 @@ export default function CoursesClient({
                   ราคาเปิดตัว
                 </span>
               </div>
-              <div className="text-2xl font-black text-[var(--accent)] leading-none mt-0.5">
+              <div className="text-2xl font-black text-[var(--accent-text)] leading-none mt-0.5">
                 ฿{priceInfo.formattedPrice}{' '}
                 <span className="text-[11px] font-bold text-[var(--text-secondary)]">ตลอดชีพ</span>
               </div>

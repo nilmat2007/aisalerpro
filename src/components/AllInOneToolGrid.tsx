@@ -59,6 +59,7 @@ export default function AllInOneToolGrid({
   const [activeIndex, setActiveIndex] = useState<number | null>(
     currentItemIndex >= 0 ? currentItemIndex : null
   );
+  const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   if (!items || items.length === 0) return null;
@@ -100,7 +101,12 @@ export default function AllInOneToolGrid({
           const isCurrent = idx === currentItemIndex;
           const isSelected = idx === highlightedIndex;
           const theme = COLUMN_THEMES[idx % COLUMN_THEMES.length];
-          const hasImage = Boolean(item.posterUrl && !failedImages[item.slug]);
+          const localThumbSrc = item.slug ? `/images/thumbs/${item.slug}.webp` : null;
+          const resolvedSrc =
+            localThumbSrc && !failedThumbs[item.slug]
+              ? localThumbSrc
+              : item.posterUrl;
+          const hasImage = Boolean(resolvedSrc && !failedImages[item.slug]);
 
           return (
             <button
@@ -109,7 +115,7 @@ export default function AllInOneToolGrid({
               onClick={() => setActiveIndex(idx === activeIndex ? null : idx)}
               data-testid={`tool-slot-${idx + 1}`}
               aria-label={`รายการที่ ${idx + 1}: ${item.name} (${item.priceLabel})`}
-              className={`group relative flex flex-col items-center justify-between rounded-t-2xl rounded-b-xl px-0.5 sm:px-1 pb-1 pt-3 transition-all text-center cursor-pointer select-none bg-gradient-to-b ${
+              className={`group relative flex flex-col items-center justify-between rounded-t-2xl rounded-b-xl px-0.5 sm:px-1 pb-1 pt-3 transition-transform duration-200 text-center cursor-pointer select-none bg-gradient-to-b ${
                 theme.column
               } ${
                 isCurrent
@@ -142,13 +148,19 @@ export default function AllInOneToolGrid({
 
                 {hasImage ? (
                   <img
-                    src={item.posterUrl!}
+                    src={resolvedSrc!}
                     alt={item.name}
+                    width={160}
+                    height={230}
                     loading="lazy"
                     decoding="async"
-                    onError={() =>
-                      setFailedImages((prev) => ({ ...prev, [item.slug]: true }))
-                    }
+                    onError={() => {
+                      if (localThumbSrc && !failedThumbs[item.slug]) {
+                        setFailedThumbs((prev) => ({ ...prev, [item.slug]: true }));
+                      } else {
+                        setFailedImages((prev) => ({ ...prev, [item.slug]: true }));
+                      }
+                    }}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (
@@ -161,13 +173,13 @@ export default function AllInOneToolGrid({
                 {isCurrent ? (
                   <span
                     data-testid="current-tool-badge"
-                    className="absolute bottom-0.5 inset-x-0.5 py-[1px] px-0.5 rounded bg-emerald-500 text-white text-[7.5px] sm:text-[9px] font-bold tracking-tight truncate leading-tight shadow-xs"
+                    className="absolute bottom-0.5 inset-x-0.5 py-[1px] px-0.5 rounded bg-emerald-600 text-white text-[9px] sm:text-[10px] font-bold tracking-tight truncate leading-tight shadow-xs"
                   >
                     ★ ตัวนี้
                   </span>
                 ) : (
                   <span
-                    className={`absolute bottom-0.5 inset-x-0.5 py-[1px] px-0.5 rounded text-[7px] sm:text-[8.5px] font-black tracking-tighter truncate leading-tight ${
+                    className={`absolute bottom-0.5 inset-x-0.5 py-[1px] px-0.5 rounded text-[9px] sm:text-[10px] font-black tracking-tighter truncate leading-tight ${
                       item.standalonePrice === 0
                         ? 'bg-emerald-600/95 text-white'
                         : 'bg-stone-950/90 text-amber-300'
@@ -226,9 +238,12 @@ export default function AllInOneToolGrid({
           {items.map((item, idx) => {
             const isCurrent = idx === currentItemIndex;
             const isSelected = idx === highlightedIndex;
-            const hasThumb = Boolean(
-              (item.logoUrl || item.posterUrl) && !failedImages[`thumb-${item.slug}`]
-            );
+            const localThumbSrc = item.slug ? `/images/thumbs/${item.slug}.webp` : null;
+            const stripSrc =
+              localThumbSrc && !failedThumbs[`strip-${item.slug}`]
+                ? localThumbSrc
+                : (item.logoUrl || item.posterUrl);
+            const hasThumb = Boolean(stripSrc && !failedImages[`thumb-${item.slug}`]);
 
             return (
               <button
@@ -239,7 +254,7 @@ export default function AllInOneToolGrid({
                 aria-label={`ดูรายละเอียดรายการที่ ${idx + 1}: ${item.shortTitle}${
                   isCurrent ? ' (ตัวนี้)' : ''
                 }`}
-                className={`relative w-full rounded-xl overflow-hidden transition-all cursor-pointer flex flex-col justify-between ${
+                className={`relative w-full rounded-xl overflow-hidden transition-transform duration-200 cursor-pointer flex flex-col justify-between ${
                   isCurrent
                     ? 'ring-2 ring-emerald-500 bg-emerald-500 p-[1.5px] shadow-[0_0_12px_rgba(16,185,129,0.5)] scale-[1.03]'
                     : isSelected
@@ -255,16 +270,25 @@ export default function AllInOneToolGrid({
                 <div className="w-full aspect-square rounded-t-[9px] bg-stone-950 flex items-center justify-center overflow-hidden">
                   {hasThumb ? (
                     <img
-                      src={(item.logoUrl || item.posterUrl)!}
+                      src={stripSrc!}
                       alt={item.shortTitle}
+                      width={96}
+                      height={96}
                       loading="lazy"
                       decoding="async"
-                      onError={() =>
-                        setFailedImages((prev) => ({
-                          ...prev,
-                          [`thumb-${item.slug}`]: true,
-                        }))
-                      }
+                      onError={() => {
+                        if (localThumbSrc && !failedThumbs[`strip-${item.slug}`]) {
+                          setFailedThumbs((prev) => ({
+                            ...prev,
+                            [`strip-${item.slug}`]: true,
+                          }));
+                        } else {
+                          setFailedImages((prev) => ({
+                            ...prev,
+                            [`thumb-${item.slug}`]: true,
+                          }));
+                        }
+                      }}
                       className="w-full h-full object-cover"
                     />
                   ) : (

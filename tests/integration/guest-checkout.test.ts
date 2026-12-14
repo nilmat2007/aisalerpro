@@ -11,6 +11,7 @@ import {
   LATE_SLIP_REVIEW_MAX_MINUTES,
 } from '@/lib/slip-verifier';
 import { isValidTrackPathname } from '@/lib/visitor-analytics';
+import { generatePromptPayPayload, PROMPTPAY_ID } from '@/lib/promptpay';
 
 // Mock Supabase & next/navigation for server route & page verification
 const mockToolRow = {
@@ -24,6 +25,34 @@ const mockToolRow = {
   password: 'SECRET_PASSWORD_123',
 };
 
+const mockCourseRow = {
+  id: 'tool-course-id',
+  slug: 'tiktok-ai-affiliate',
+  name: 'คอร์สนายหน้า TikTok ด้วย AI ปักตะกร้า',
+  price: '159 บาท',
+  is_active: true,
+  is_coming_soon: false,
+  flow_url: null,
+  password: null,
+};
+
+const mockAllInOneRow = {
+  id: '422e791a-a8f5-4821-9ae2-097adfcfa4d5',
+  slug: 'puppap-all-in-one',
+  name: 'แพ็กเกจเหมาๆ ปุ๊บ ปั๊บ 999',
+  price: '999 บาท',
+  is_active: true,
+  is_coming_soon: false,
+  flow_url: null,
+  password: null,
+};
+
+const mockBySlug: Record<string, any> = {
+  'puppap-drama': mockToolRow,
+  'tiktok-ai-affiliate': mockCourseRow,
+  'puppap-all-in-one': mockAllInOneRow,
+};
+
 vi.mock('@/lib/supabase', () => {
   const createChain = () => {
     let targetSlug: string | null = null;
@@ -33,12 +62,16 @@ vi.mock('@/lib/supabase', () => {
         if (col === 'slug') targetSlug = val;
         return chain;
       },
+      order: async () => ({
+        data: [mockToolRow, mockCourseRow, mockAllInOneRow],
+        error: null,
+      }),
       maybeSingle: async () => ({
-        data: targetSlug === 'puppap-drama' ? { ...mockToolRow } : null,
+        data: targetSlug && mockBySlug[targetSlug] ? { ...mockBySlug[targetSlug] } : null,
         error: null,
       }),
       single: async () => ({
-        data: targetSlug === 'puppap-drama' ? { ...mockToolRow } : null,
+        data: targetSlug && mockBySlug[targetSlug] ? { ...mockBySlug[targetSlug] } : null,
         error: null,
       }),
     };
@@ -242,5 +275,41 @@ describe('Guest QR-First Checkout & In-App Browser Guidance Suite', () => {
     expect(isValidTrackPathname('/event/checkout_slip_login_click')).toBe(true);
     expect(isValidTrackPathname('/event/login_inapp_notice_shown')).toBe(true);
     expect(isValidTrackPathname('/event/login_open_external_click')).toBe(true);
+  });
+
+  it('7. Switching from ฿159 course checkout to ฿999 All-in-One updates both checkout amount and PromptPay QR PNG', async () => {
+    const courseEl: any = await CheckoutPage({
+      params: Promise.resolve({ slug: 'tiktok-ai-affiliate' }),
+    });
+    const bundleEl: any = await CheckoutPage({
+      params: Promise.resolve({ slug: 'puppap-all-in-one' }),
+    });
+
+    expect(courseEl?.props?.tool?.price).toBe('159 บาท');
+    expect(bundleEl?.props?.tool?.price).toBe('999 บาท');
+
+    // PromptPay EMVCo payload tag 54 encodes exact locked amount
+    const payload159 = generatePromptPayPayload(PROMPTPAY_ID, 159);
+    const payload999 = generatePromptPayPayload(PROMPTPAY_ID, 999);
+    expect(payload159).toContain('5406159.00');
+    expect(payload999).toContain('5406999.00');
+    expect(payload159).not.toBe(payload999);
+
+    // Server QR PNG endpoint returns distinct valid PNGs for 159 vs 999
+    const qr159Res = await getQrPng(
+      new Request('https://puppapai.vercel.app/api/checkout/qr/tiktok-ai-affiliate'),
+      { params: Promise.resolve({ slug: 'tiktok-ai-affiliate' }) }
+    );
+    const qr999Res = await getQrPng(
+      new Request('https://puppapai.vercel.app/api/checkout/qr/puppap-all-in-one'),
+      { params: Promise.resolve({ slug: 'puppap-all-in-one' }) }
+    );
+    expect(qr159Res.status).toBe(200);
+    expect(qr999Res.status).toBe(200);
+    const buf159 = Buffer.from(await qr159Res.arrayBuffer());
+    const buf999 = Buffer.from(await qr999Res.arrayBuffer());
+    expect(buf999[0]).toBe(0x89);
+    expect(buf999[1]).toBe(0x50);
+    expect(buf159.equals(buf999)).toBe(false);
   });
 });
