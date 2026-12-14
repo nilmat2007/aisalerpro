@@ -54,24 +54,26 @@ export default async function HomePage() {
     return (
       <div className="min-h-screen text-[var(--text-primary)] font-sans flex flex-col items-center transition-colors duration-200">
         
-        {/* Top Navigation Bar สไตล์โมเดิร์นมาตรฐานสากล (Responsive 2-Row Mobile / 1-Row Desktop) */}
-        <header className="w-full border-b border-[var(--border-light)] bg-[var(--bg-primary)]/90 backdrop-blur-md sticky top-0 z-50">
-          <div className="max-w-6xl mx-auto px-3.5 sm:px-4 py-2.5 sm:py-3 space-y-2 md:space-y-0">
+        {/* Top Navigation Bar (Sticky 1-Row Top Bar; Mobile Shortcut Row scrolls away cleanly below) */}
+        <header className="w-full border-b border-[var(--border-light)] bg-[var(--bg-primary)]/92 backdrop-blur-md sticky top-0 z-50">
+          <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2 sm:py-2.5">
             <div className="flex items-center justify-between gap-2 sm:gap-4">
               {/* ซ้าย: โลโก้ + ชื่อแบรนด์ (ไม่ตัดบรรทัดทับปุ่มบนมือถือ) */}
-              <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
+              <Link href="/" className="flex items-center gap-2 sm:gap-3 group shrink-0">
                 <img 
                   src={settings?.logo_url || "/images/logo-puppap-ai.png"} 
                   alt="PUP PAP AI Logo" 
-                  className="w-9 h-9 rounded-xl object-cover border-[1.5px] border-[var(--border)] bg-white shadow-sm group-hover:scale-105 transition-transform shrink-0"
+                  width={36}
+                  height={36}
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover border-[1.5px] border-[var(--border)] bg-white shadow-sm group-hover:scale-105 transition-transform shrink-0"
                 />
-                <span className="text-base sm:text-lg md:text-xl font-black text-[var(--text-primary)] tracking-tight whitespace-nowrap">
+                <span className="text-sm sm:text-lg md:text-xl font-black text-[var(--text-primary)] tracking-tight whitespace-nowrap">
                   {settings?.site_name || 'PUP PAP AI'}
                 </span>
               </Link>
 
               {/* ขวา: แคตตาล็อก Flow + คอร์สเรียน (ซ่อนแถวบนในมือถือ ย้ายลงแถวล่างเพื่อไม่ให้เบียดชื่อแบรนด์) */}
-              <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                 <Link 
                   href="/courses" 
                   className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--accent)] bg-[var(--bg-deep)] border border-[var(--border-light)] hover:scale-105 transition-transform whitespace-nowrap"
@@ -87,30 +89,35 @@ export default async function HomePage() {
                 <ThemeToggle variant="segmented" size="sm" />
                 <Link 
                   href="/login" 
-                  className="puppap-btn-primary px-3.5 sm:px-4 py-1.5 rounded-full text-xs md:text-sm shadow-sm whitespace-nowrap shrink-0"
+                  className="puppap-btn-primary min-h-[38px] inline-flex items-center px-3 sm:px-4 py-1.5 rounded-full text-xs md:text-sm shadow-sm whitespace-nowrap shrink-0"
                 >
                   เข้าสู่ระบบ
                 </Link>
               </div>
             </div>
-
-            {/* แถบทางลัดสำหรับมือถือ (แสดงเฉพาะจอ < md เพื่อไม่ให้ปุ่มเบียดซ้อนชื่อแบรนด์) */}
-            <div className="grid grid-cols-2 gap-2 md:hidden pt-1 border-t border-[var(--border-light)]/60">
-              <Link 
-                href="/courses" 
-                className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--text-primary)] bg-[var(--bg-deep)] border border-[var(--border)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
-              >
-                <span>🎓 คอร์สเรียน (฿{coursePrice.formattedPrice})</span>
-              </Link>
-              <Link 
-                href="/flow-tools" 
-                className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--accent)] bg-[var(--accent-dim)] border border-[var(--border-accent)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
-              >
-                <span>✨ แคตตาล็อก Flow</span>
-              </Link>
-            </div>
           </div>
         </header>
+
+        {/* แถบทางลัดสำหรับมือถือ (Non-Sticky — เลื่อนหายไปพร้อมหน้า ไม่กินพื้นที่จอบนมือถือตอนอ่าน) */}
+        <nav
+          aria-label="ทางลัดเมนูลัดบนมือถือ"
+          className="w-full md:hidden bg-[var(--bg-primary)]/95 border-b border-[var(--border-light)]/70 px-3 py-2"
+        >
+          <div className="max-w-6xl mx-auto grid grid-cols-2 gap-2">
+            <Link 
+              href="/courses" 
+              className="min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--text-primary)] bg-[var(--bg-deep)] border border-[var(--border)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
+            >
+              <span>🎓 คอร์สเรียน (฿{coursePrice.formattedPrice})</span>
+            </Link>
+            <Link 
+              href="/flow-tools" 
+              className="min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--accent)] bg-[var(--accent-dim)] border border-[var(--border-accent)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
+            >
+              <span>✨ แคตตาล็อก Flow</span>
+            </Link>
+          </div>
+        </nav>
 
         {/* Hero Section กลางหน้า คลีน สบายตา */}
         <section className="w-full text-center pt-10 md:pt-16 pb-10 px-4 relative overflow-hidden flex flex-col items-center">

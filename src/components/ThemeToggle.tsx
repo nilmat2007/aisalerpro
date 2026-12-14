@@ -70,15 +70,16 @@ export default function ThemeToggle({
 
   if (!mounted) {
     if (variant === 'segmented') {
+      const isSm = size === 'sm'
       return (
-        <div className={`inline-flex items-center p-1 rounded-full border border-[var(--border)] bg-[var(--bg-secondary-btn)] opacity-70 ${className}`}>
-          <div className="px-3 py-1 text-xs font-semibold rounded-full bg-[var(--bg-card)]">☀️ สว่าง</div>
-          <div className="px-3 py-1 text-xs font-semibold rounded-full text-[var(--text-muted)]">🌙 มืด</div>
+        <div className={`inline-flex items-center p-0.5 rounded-full border-[1.5px] border-[var(--border)] bg-[var(--bg-secondary-btn)] opacity-70 shrink-0 ${className}`}>
+          <div className={`${isSm ? 'min-h-[34px] px-2 sm:px-2.5 text-[11px] sm:text-xs' : 'min-h-[38px] px-3 text-xs'} flex items-center font-semibold rounded-full bg-[var(--bg-card)] whitespace-nowrap`}>☀️ สว่าง</div>
+          <div className={`${isSm ? 'min-h-[34px] px-2 sm:px-2.5 text-[11px] sm:text-xs' : 'min-h-[38px] px-3 text-xs'} flex items-center font-semibold rounded-full text-[var(--text-muted)] whitespace-nowrap`}>🌙 มืด</div>
         </div>
       )
     }
     return (
-      <div className={`btn-theme-toggle w-8 h-8 opacity-60 inline-flex items-center justify-center ${className}`}>
+      <div className={`btn-theme-toggle w-9 h-9 opacity-60 inline-flex items-center justify-center shrink-0 ${className}`}>
         ☀️
       </div>
     )
@@ -89,7 +90,7 @@ export default function ThemeToggle({
     const isSm = size === 'sm'
     return (
       <div
-        className={`inline-flex items-center p-1 rounded-full border-[1.5px] border-[var(--border)] bg-[var(--bg-secondary-btn)] shadow-sm select-none ${className}`}
+        className={`inline-flex items-center p-0.5 rounded-full border-[1.5px] border-[var(--border)] bg-[var(--bg-secondary-btn)] shadow-sm select-none shrink-0 ${className}`}
         role="group"
         aria-label="ตัวเลือกโหมดกลางวัน/กลางคืน"
       >
@@ -97,8 +98,8 @@ export default function ThemeToggle({
         <button
           type="button"
           onClick={() => setThemeMode('cream')}
-          className={`flex items-center gap-1.5 rounded-full font-bold transition-all duration-200 ${
-            isSm ? 'px-2.5 py-0.5 text-xs' : 'px-3.5 py-1 text-xs md:text-sm'
+          className={`flex items-center gap-1 rounded-full font-bold transition-all duration-200 whitespace-nowrap cursor-pointer ${
+            isSm ? 'min-h-[34px] px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs' : 'min-h-[38px] px-3.5 py-1.5 text-xs md:text-sm'
           } ${
             !isDark
               ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm border border-[var(--border)] scale-100'
@@ -114,8 +115,8 @@ export default function ThemeToggle({
         <button
           type="button"
           onClick={() => setThemeMode('dark')}
-          className={`flex items-center gap-1.5 rounded-full font-bold transition-all duration-200 ${
-            isSm ? 'px-2.5 py-0.5 text-xs' : 'px-3.5 py-1 text-xs md:text-sm'
+          className={`flex items-center gap-1 rounded-full font-bold transition-all duration-200 whitespace-nowrap cursor-pointer ${
+            isSm ? 'min-h-[34px] px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs' : 'min-h-[38px] px-3.5 py-1.5 text-xs md:text-sm'
           } ${
             isDark
               ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm border border-[var(--border)] scale-100'
@@ -135,7 +136,7 @@ export default function ThemeToggle({
     <button
       type="button"
       onClick={toggleTheme}
-      className={`btn-theme-toggle w-8 h-8 ${className}`}
+      className={`btn-theme-toggle w-9 h-9 shrink-0 ${className}`}
       title={
         isDark
           ? 'กำลังใช้โหมดมืด (คลิกเพื่อเปลี่ยนเป็นโหมดสว่าง ☀️)'
