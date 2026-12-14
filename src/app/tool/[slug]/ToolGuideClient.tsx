@@ -14,6 +14,54 @@ import ToolDemoWalkthroughVideo, {
 import { getPriceInfo } from '@/lib/price-utils';
 import { getToolFlowLink, getToolTutorialEmbedUrl } from '@/lib/sanitize-tool';
 
+function parseStructuredDescription(rawDescription?: string | null): {
+  lead: string;
+  bullets: string[];
+} {
+  const text = String(rawDescription || '').trim();
+  if (!text) return { lead: '', bullets: [] };
+
+  // Case 1: Already structured with newlines & bullet markers (-, •, ✓, *)
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  if (lines.length > 1) {
+    const leadLines: string[] = [];
+    const bullets: string[] = [];
+    for (const line of lines) {
+      if (/^[-•✓✔*]\s*/.test(line)) {
+        const cleaned = line.replace(/^[-•✓✔*]\s*/, '').trim();
+        if (cleaned) bullets.push(cleaned);
+      } else if (bullets.length === 0 && leadLines.length === 0) {
+        leadLines.push(line);
+      } else {
+        bullets.push(line);
+      }
+    }
+    return {
+      lead: leadLines.join(' ').trim() || bullets.shift() || '',
+      bullets: bullets.slice(0, 5),
+    };
+  }
+
+  // Case 2: Single-paragraph description joined by " + " or " • "
+  const parts = text
+    .split(/\s+[+•|]\s+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  if (parts.length >= 2) {
+    return {
+      lead: parts[0],
+      bullets: parts.slice(1, 6),
+    };
+  }
+
+  return { lead: text, bullets: [] };
+}
+
 export default function ToolGuideClient({
   slug,
   hasAccess,
@@ -213,7 +261,7 @@ export default function ToolGuideClient({
       </div>
 
       {/* Header */}
-      <header className="text-center pt-8 pb-10 px-4 flex flex-col items-center">
+      <header className="text-center pt-5 pb-6 px-4 flex flex-col items-center">
         {tool.logo_url ? (
           <img
             src={`/images/thumbs/${slug}.webp`}
@@ -222,29 +270,52 @@ export default function ToolGuideClient({
               if (el.src !== tool.logo_url) el.src = tool.logo_url;
             }}
             alt={tool.name}
-            width={112}
-            height={112}
+            width={96}
+            height={96}
             fetchPriority="high"
             decoding="async"
-            className="w-28 h-28 rounded-3xl object-cover border-2 border-[var(--border)] bg-white shadow-md hover:scale-105 transition-transform duration-300 mb-6"
+            className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl sm:rounded-3xl object-cover border-2 border-[var(--border)] bg-white shadow-md hover:scale-105 transition-transform duration-300 mb-4"
           />
         ) : (
-          <div className="w-28 h-28 rounded-3xl bg-[var(--accent)] text-white border-2 border-[var(--border)] shadow-md flex items-center justify-center text-5xl mb-6">
+          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl sm:rounded-3xl bg-[var(--accent)] text-white border-2 border-[var(--border)] shadow-md flex items-center justify-center text-4xl sm:text-5xl mb-4">
             {tool.icon}
           </div>
         )}
         
-        <h1 className="text-3xl md:text-5xl font-black mb-4 text-[var(--text-primary)] tracking-tight">
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-black mb-3 text-[var(--text-primary)] tracking-tight leading-tight">
           {tool.name}
         </h1>
-        <p className="text-[var(--text-secondary)] text-base md:text-lg max-w-xl mx-auto leading-relaxed">
-          {tool.description}
-        </p>
+        {(() => {
+          const parsed = parseStructuredDescription(tool.description);
+          if (!parsed.lead && parsed.bullets.length === 0) return null;
+          return (
+            <div className="max-w-xl mx-auto space-y-2.5 text-center">
+              {parsed.lead && (
+                <p className="text-[var(--text-secondary)] text-sm sm:text-base md:text-lg leading-relaxed font-medium">
+                  {parsed.lead}
+                </p>
+              )}
+              {parsed.bullets.length > 0 && (
+                <ul className="text-left inline-block space-y-1.5 bg-[var(--bg-card)] border border-[var(--border-light)] rounded-2xl px-4 py-3 text-xs sm:text-sm text-[var(--text-secondary)] shadow-xs">
+                  {parsed.bullets.map((bullet, idx) => (
+                    <li key={idx} className="flex items-start gap-2 leading-snug">
+                      <span className="text-[var(--accent-text)] font-bold shrink-0 mt-0.5" aria-hidden="true">✓</span>
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Version & Update Date Badges */}
         <div className="flex items-center justify-center gap-2.5 mt-3 flex-wrap">
           {tool.version && (
-            <span className="px-3 py-1 bg-[var(--accent-dim)] border border-[var(--border-accent)] text-[var(--accent)] font-mono text-xs rounded-full font-bold">
+            <span
+              data-testid="tool-version-badge"
+              className="px-3 py-1 bg-[var(--accent-dim)] border border-[var(--border-accent)] text-[var(--accent-text)] font-mono text-xs rounded-full font-bold"
+            >
               📦 เวอร์ชัน {tool.version}
             </span>
           )}

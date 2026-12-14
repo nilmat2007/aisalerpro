@@ -126,35 +126,37 @@ export default async function HomePage() {
           </div>
         </nav>
 
-        {/* Hero Section กลางหน้า คลีน สบายตา */}
-        <section className="w-full text-center pt-10 md:pt-16 pb-10 px-4 relative overflow-hidden flex flex-col items-center">
+        {/* Hero Section กลางหน้า คลีน สบายตา (ย่อระยะให้เห็นข้อเสนอ ฿159 ในจอแรก 390x844) */}
+        <section className="w-full text-center pt-5 md:pt-10 pb-6 px-4 relative overflow-hidden flex flex-col items-center">
           
           {/* มาสค็อตหุ่นยนต์ 3D คุณภาพสูง */}
-          <div className="relative group mb-6">
+          <div className="relative group mb-3">
             <img 
               src={settings?.logo_url || "/images/logo-puppap-ai.png"} 
               alt="PUP PAP AI Mascot" 
-              className="w-28 h-28 md:w-36 md:h-36 rounded-3xl object-cover border-[2px] border-[var(--border)] bg-white shadow-xl group-hover:scale-105 transition-transform duration-300"
+              width={96}
+              height={96}
+              className="w-16 h-16 md:w-24 md:h-24 rounded-2xl md:rounded-3xl object-cover border-[2px] border-[var(--border)] bg-white shadow-lg group-hover:scale-105 transition-transform duration-300"
             />
           </div>
           
           {/* หัวข้อและสโลแกน */}
-          <h1 className="text-3xl md:text-5xl font-black mb-3 tracking-tight text-center">
+          <h1 className="text-2xl sm:text-3xl md:text-5xl font-black mb-2 tracking-tight text-center">
             <span className="text-[var(--text-primary)]">
               {settings?.site_name || 'PUP PAP AI'}
             </span>
             <br/>
-            <span className="text-xl md:text-2xl text-[var(--accent)] font-bold tracking-normal block mt-2">
+            <span className="text-lg md:text-2xl text-[var(--accent)] font-bold tracking-normal block mt-1.5">
               {settings?.tagline || 'คิดปุ๊บ คลิปปั๊บ ขายได้ทุกแพลตฟอร์ม'}
             </span>
           </h1>
           
-          <p className="text-[var(--text-secondary)] text-sm md:text-base max-w-2xl mx-auto mb-6 text-center leading-relaxed">
+          <p className="text-[var(--text-secondary)] text-sm md:text-base max-w-2xl mx-auto mb-4 text-center leading-relaxed">
             {settings?.description || 'คิดปุ๊บ คลิปปั๊บ สร้างและโพสต์วิดีโอ AI อัตโนมัติ ปักตะกร้าลง TikTok, Facebook Reels, และ Shopee Video'}
           </p>
 
           {/* Platform Pills */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-5">
             <span className="puppap-tab active">
               🎵 TikTok
             </span>
@@ -169,14 +171,20 @@ export default async function HomePage() {
             </span>
           </div>
           
-          <div className="flex items-center gap-3 flex-wrap justify-center">
-            <Link href="/login" className="puppap-btn-primary px-8 py-3.5 rounded-full text-base md:text-lg shadow-md hover:scale-105 active:scale-95 text-center flex items-center gap-2">
-              <span>⚡</span> เข้าสู่ระบบเพื่อใช้งาน
+          <div className="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3 w-full max-w-md sm:max-w-none justify-center">
+            <Link
+              href="/courses"
+              data-testid="home-hero-primary-cta"
+              className="puppap-btn-primary puppap-cta-animated w-full sm:w-auto min-h-[48px] px-6 sm:px-8 py-3 rounded-full text-sm sm:text-base md:text-lg shadow-md hover:scale-105 active:scale-95 text-center inline-flex items-center justify-center gap-2"
+            >
+              <span>🎓 สมัครคอร์ส AI ปักตะกร้า ฿{coursePrice.formattedPrice} →</span>
             </Link>
-            <Link href="/courses" className="puppap-btn-secondary px-6 py-3.5 rounded-full text-base font-bold text-center flex items-center gap-2 hover:scale-105 transition-transform">
-              <span>🎓</span>
-              <span>คอร์สเรียนราคาเปิดตัว ฿{coursePrice.formattedPrice}</span>
-              <span className="text-xs text-[var(--accent)] font-extrabold">(แถมฟรี 2 เครื่องมือ AI มูลค่ารวม ฿598)</span>
+            <Link
+              href="/login"
+              data-testid="home-hero-secondary-cta"
+              className="puppap-btn-secondary w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-center inline-flex items-center justify-center gap-1.5 hover:scale-105 transition-transform"
+            >
+              <span>⚡ เข้าสู่ระบบ (สำหรับลูกค้าเดิม)</span>
             </Link>
           </div>
         </section>
