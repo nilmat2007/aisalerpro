@@ -1,3 +1,4 @@
+import { preload } from 'react-dom';
 import { createClient } from '@/lib/supabase/server';
 import { supabase as supabaseAdmin } from '@/lib/supabase';
 import CoursesClient from './CoursesClient';
@@ -12,6 +13,7 @@ import {
   attemptCourseBundleHeal,
 } from '@/lib/course-bundle';
 import { isAdminBypassActiveForEmail } from '@/lib/ai-slip-config';
+import { getAllPublicToolsForShowcase } from '@/lib/tool-queries';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,10 +23,16 @@ export const metadata = {
 };
 
 export default async function CoursesPage() {
+  preload('/images/course-hero-intro-poster.webp', {
+    as: 'image',
+    fetchPriority: 'high',
+  });
+
   const supabase = await createClient();
   const [
     { data: { user } },
     { data: course },
+    allTools,
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase
@@ -32,6 +40,7 @@ export default async function CoursesPage() {
       .select(PUBLIC_TOOL_SELECT_COLUMNS)
       .eq('slug', 'tiktok-ai-affiliate')
       .maybeSingle(),
+    getAllPublicToolsForShowcase(),
   ]);
 
   let hasAccess = false;
@@ -64,6 +73,7 @@ export default async function CoursesPage() {
       course={sanitizedCourse}
       hasAccess={hasAccess}
       user={user}
+      allTools={allTools}
     />
   );
 }

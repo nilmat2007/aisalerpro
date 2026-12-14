@@ -13,6 +13,7 @@ import {
   attemptCourseBundleHeal,
   getCourseBundleToolIds,
 } from '@/lib/course-bundle'
+import { getAllPublicToolsForShowcase } from '@/lib/tool-queries'
 
 export const dynamic = 'force-dynamic';
 
@@ -23,14 +24,17 @@ export default async function CheckoutPage(props: { params: Promise<{ slug: stri
   }
 
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const [{ data: { user } }, initialToolRes, allTools] = await Promise.all([
+    supabase.auth.getUser(),
+    supabaseAdmin
+      .from('tools')
+      .select(PUBLIC_TOOL_SELECT_COLUMNS)
+      .eq('slug', slug)
+      .maybeSingle(),
+    getAllPublicToolsForShowcase(),
+  ])
   const isGuest = !user
-
-  let { data: tool } = await supabaseAdmin
-    .from('tools')
-    .select(PUBLIC_TOOL_SELECT_COLUMNS)
-    .eq('slug', slug)
-    .maybeSingle()
+  let tool = initialToolRes.data
 
   if (!tool && slug === ALL_IN_ONE_SLUG) {
     const { data: fallbackBundle } = await supabaseAdmin
@@ -146,6 +150,7 @@ export default async function CheckoutPage(props: { params: Promise<{ slug: stri
       isGuest={isGuest}
       alreadyOwned={alreadyOwned}
       initialOrder={initialOrder}
+      allTools={allTools}
     />
   )
 }

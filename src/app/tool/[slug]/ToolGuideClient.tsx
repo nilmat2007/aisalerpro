@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { formatToolUpdateDate } from '@/lib/date-utils';
 import ThemeToggle from '@/components/ThemeToggle';
 import AllInOneUpsellBanner from '@/components/AllInOneUpsellBanner';
-import DramaOutputShowcase, { hasToolOutputShowcase } from '@/components/DramaOutputShowcase';
+import { hasToolOutputShowcase } from '@/components/DramaOutputShowcase';
+import { DeferredDramaOutputShowcase } from '@/components/DeferredBelowFold';
 import ToolDemoWalkthroughVideo, {
   hasToolDemoWalkthrough,
 } from '@/components/ToolDemoWalkthroughVideo';
@@ -214,7 +215,19 @@ export default function ToolGuideClient({
       {/* Header */}
       <header className="text-center pt-8 pb-10 px-4 flex flex-col items-center">
         {tool.logo_url ? (
-          <img src={tool.logo_url} alt={tool.name} className="w-28 h-28 rounded-3xl object-cover border-2 border-[var(--border)] bg-white shadow-md hover:scale-105 transition-transform duration-300 mb-6" />
+          <img
+            src={`/images/thumbs/${slug}.webp`}
+            onError={(e) => {
+              const el = e.currentTarget;
+              if (el.src !== tool.logo_url) el.src = tool.logo_url;
+            }}
+            alt={tool.name}
+            width={112}
+            height={112}
+            fetchPriority="high"
+            decoding="async"
+            className="w-28 h-28 rounded-3xl object-cover border-2 border-[var(--border)] bg-white shadow-md hover:scale-105 transition-transform duration-300 mb-6"
+          />
         ) : (
           <div className="w-28 h-28 rounded-3xl bg-[var(--accent)] text-white border-2 border-[var(--border)] shadow-md flex items-center justify-center text-5xl mb-6">
             {tool.icon}
@@ -262,11 +275,11 @@ export default function ToolGuideClient({
           </div>
         )}
 
-        {/* 🎬 Real Output Cinema Stage (puppap-drama, puppap-talking-3d, puppap-renovate) */}
+        {/* 🎬 Real Output Cinema Stage (Deferred below fold) */}
         {hasToolOutputShowcase(slug) && (
           <div id="tool-output-showcase" className="mt-7 w-full scroll-mt-6">
-            <DramaOutputShowcase
-              toolSlug={slug}
+            <DeferredDramaOutputShowcase
+              toolSlug={slug as any}
               isUnlocked={isUnlocked}
               priceFormatted={priceInfo.formattedPrice}
               checkoutHref={`/checkout/${slug}`}
@@ -518,7 +531,7 @@ export default function ToolGuideClient({
                   />
 
                   {/* Watermark from Server Session Email (Deterrent) */}
-                  <div className="absolute top-3 left-3 z-30 pointer-events-none select-none flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/65 backdrop-blur-xs border border-white/15 text-xs font-mono text-white/75 tracking-wide shadow-xs">
+                  <div className="absolute top-3 left-3 z-30 pointer-events-none select-none flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/75 border border-white/15 text-xs font-mono text-white/80 tracking-wide shadow-xs">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                     <span>{userEmail || 'สมาชิก PUP PAP AI'}</span>
                   </div>
@@ -527,7 +540,7 @@ export default function ToolGuideClient({
                   <button
                     type="button"
                     onClick={toggleFullscreen}
-                    className="absolute top-3 right-3 z-30 px-2.5 py-1 rounded-lg bg-black/65 hover:bg-black/85 backdrop-blur-xs text-white/85 hover:text-white text-xs font-semibold flex items-center gap-1.5 border border-white/20 transition-all shadow-md active:scale-95 cursor-pointer"
+                    className="absolute top-3 right-3 z-30 px-2.5 py-1 rounded-lg bg-black/75 hover:bg-black/90 text-white/90 hover:text-white text-xs font-semibold flex items-center gap-1.5 border border-white/20 transition-transform shadow-md active:scale-95 cursor-pointer"
                     title={isFullscreen ? 'ย่อหน้าจอ' : 'ขยายเต็มจอ (Smart Fullscreen)'}
                   >
                     <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
@@ -609,9 +622,9 @@ export default function ToolGuideClient({
             : 'bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 neon-border relative overflow-hidden';
 
           return (
-            <div key={section.id || idx} className={sectionClasses}>
+            <div key={section.id || idx} className={`${sectionClasses} puppap-cv-section`}>
               {!isHighlight && !isTip && (
-                <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-3xl -mr-16 -mt-16"></div>
+                <div className="hidden md:block absolute top-0 right-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-3xl -mr-16 -mt-16"></div>
               )}
               <h2 className="text-2xl font-semibold mb-6 flex items-center gap-3 !text-white" style={{ color: '#ffffff' }}>
                 <span className="text-3xl">{section.icon}</span> {section.title}
@@ -670,14 +683,46 @@ export default function ToolGuideClient({
                           );
                         })()}
 
-                        {/* Images */}
+                        {/* Images (serve WebP sibling for local guide PNGs + lazy load + dimensions) */}
                         {step.image_urls && step.image_urls.length > 0 && (
                           <div className="mt-4 space-y-3">
-                            {step.image_urls.map((url: string, i: number) => (
-                              <div key={i} className="rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
-                                <img src={url} alt={`Step ${step.step_number}`} className="w-full h-auto object-contain" />
-                              </div>
-                            ))}
+                            {step.image_urls.map((url: string, i: number) => {
+                              const isLocalGuidePng =
+                                typeof url === 'string' &&
+                                url.startsWith('/images/guide-') &&
+                                /\.png$/i.test(url);
+                              const webpUrl = isLocalGuidePng
+                                ? url.replace(/\.png$/i, '.webp')
+                                : null;
+                              return (
+                                <div key={i} className="rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
+                                  {webpUrl ? (
+                                    <picture>
+                                      <source srcSet={webpUrl} type="image/webp" />
+                                      <img
+                                        src={url}
+                                        alt={`Step ${step.step_number}`}
+                                        width={1200}
+                                        height={675}
+                                        loading="lazy"
+                                        decoding="async"
+                                        className="w-full h-auto object-contain"
+                                      />
+                                    </picture>
+                                  ) : (
+                                    <img
+                                      src={url}
+                                      alt={`Step ${step.step_number}`}
+                                      width={1200}
+                                      height={675}
+                                      loading="lazy"
+                                      decoding="async"
+                                      className="w-full h-auto object-contain"
+                                    />
+                                  )}
+                                </div>
+                              );
+                            })}
                             {step.image_caption && (
                               <p className="text-center text-slate-500 text-sm">📸 {step.image_caption}</p>
                             )}

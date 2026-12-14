@@ -1063,9 +1063,9 @@ export default function DramaOutputShowcase({
       className={`${enableStudioTabs ? 'w-full' : 'max-w-5xl mx-auto px-4 mb-10'} ${className}`}
     >
       <div className="relative rounded-[28px] overflow-hidden bg-gradient-to-b from-[#160b06] via-[#0e0a0f] to-[#140905] text-white border-2 border-amber-400/80 shadow-[0_16px_50px_rgba(0,0,0,0.65)] p-4 sm:p-6 md:p-8 space-y-6">
-        {/* Ambient Cinema Spotlights */}
-        <div className="pointer-events-none absolute -top-24 left-1/4 w-96 h-56 bg-rose-600/20 rounded-full blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-1/4 w-96 h-56 bg-amber-500/20 rounded-full blur-3xl" />
+        {/* Ambient Cinema Spotlights (Desktop only to avoid mobile blur paint cost) */}
+        <div className="hidden md:block pointer-events-none absolute -top-24 left-1/4 w-96 h-56 bg-rose-600/20 rounded-full blur-3xl" />
+        <div className="hidden md:block pointer-events-none absolute -bottom-24 right-1/4 w-96 h-56 bg-amber-500/20 rounded-full blur-3xl" />
 
         {/* Cinema Stage Header */}
         <div className="relative z-10 text-center space-y-2.5 max-w-3xl mx-auto">
@@ -1162,7 +1162,7 @@ export default function DramaOutputShowcase({
             <div className="relative w-full max-w-[290px] sm:max-w-[315px] aspect-[9/16] rounded-[26px] overflow-hidden border-[3px] border-amber-400/90 bg-black shadow-[0_0_35px_rgba(245,158,11,0.28)] group">
               {/* Top Overlay Bar: Track Number + Genre Badge */}
               <div className="absolute top-3 inset-x-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
-                <span className="px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-white/20 text-[11px] font-bold text-white flex items-center gap-1.5 shadow-sm">
+                <span className="px-2.5 py-1 rounded-full bg-black/80 border border-white/20 text-[11px] font-bold text-white flex items-center gap-1.5 shadow-sm">
                   <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
                   <span>
                     คลิปที่ #{safeIndex + 1}/{items.length} • {activeItem.durationLabel}
@@ -1262,7 +1262,7 @@ export default function DramaOutputShowcase({
                         }
                       }}
                       aria-label={isPlaying ? 'หยุดชั่วคราว' : 'เล่นต่อ'}
-                      className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-xs font-bold flex items-center justify-center shrink-0 cursor-pointer"
+                      className="w-9 h-9 rounded-xl bg-black/75 hover:bg-black/90 border border-white/25 text-white text-xs font-bold flex items-center justify-center shrink-0 cursor-pointer"
                     >
                       {isPlaying ? '⏸' : '▶'}
                     </button>

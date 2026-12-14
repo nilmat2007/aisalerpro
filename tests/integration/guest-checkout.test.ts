@@ -33,6 +33,10 @@ vi.mock('@/lib/supabase', () => {
         if (col === 'slug') targetSlug = val;
         return chain;
       },
+      order: async () => ({
+        data: [{ ...mockToolRow }],
+        error: null,
+      }),
       maybeSingle: async () => ({
         data: targetSlug === 'puppap-drama' ? { ...mockToolRow } : null,
         error: null,

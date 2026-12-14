@@ -18,7 +18,7 @@ const TOOL_DEMO_WALKTHROUGHS: Record<string, ToolDemoWalkthroughConfig> = {
   'puppap-drama': {
     slug: 'puppap-drama',
     embedUrl: 'https://drive.google.com/file/d/1NB3C-7fcDTbXyJyGRGX5PdMGiRl6Ha8-/preview',
-    posterUrl: '/images/poster-puppap-drama.jpg',
+    posterUrl: '/images/poster-puppap-drama.webp',
     durationLabel: '6:00 นาที · Full HD 16:9',
     badgeText: 'คลิปสาธิตการใช้งานจริง',
     headline: 'ก่อนตัดสินใจ ดูตัวอย่างการใช้งานให้จบก่อนได้เลย',
@@ -153,9 +153,11 @@ export default function ToolDemoWalkthroughVideo({
                 <img
                   src={config.posterUrl}
                   alt=""
+                  width={1280}
+                  height={720}
                   fetchPriority="high"
                   decoding="async"
-                  className="absolute inset-0 w-full h-full object-cover opacity-55 group-hover:opacity-65 group-hover:scale-[1.02] transition-all duration-300"
+                  className="absolute inset-0 w-full h-full object-cover opacity-55 group-hover:opacity-65 group-hover:scale-[1.02] transition-transform duration-300"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/60" />
 

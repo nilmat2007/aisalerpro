@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 import NavigationProgress from '@/components/NavigationProgress'
 import MetaPixel from '@/components/MetaPixel'
 import FloatingPromoWidgetLoader from '@/components/FloatingPromoWidgetLoader'
+import ViewportAnimationController from '@/components/ViewportAnimationController'
 
 const promptFont = Prompt({
   subsets: ["thai", "latin"],
@@ -76,6 +77,7 @@ export default function RootLayout({
       <body className={`${promptFont.className} min-h-screen antialiased pb-24 sm:pb-20`}>
         <NavigationProgress />
         {children}
+        <ViewportAnimationController />
         <FloatingPromoWidgetLoader />
         <MetaPixel />
       </body>

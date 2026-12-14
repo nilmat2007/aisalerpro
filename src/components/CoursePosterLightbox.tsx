@@ -109,13 +109,13 @@ export default function CoursePosterLightbox({
             />
 
             {/* Top-left floating authenticity pill */}
-            <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-black/75 backdrop-blur-md text-white text-[11px] sm:text-xs font-extrabold border border-white/20 shadow-md flex items-center gap-1.5">
+            <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-black/80 text-white text-[11px] sm:text-xs font-extrabold border border-white/20 shadow-md flex items-center gap-1.5">
               <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>ครบ 5 โมดูล · 22 บทเรียน</span>
             </div>
 
             {/* Bottom-right click-to-zoom prompt */}
-            <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-black/80 backdrop-blur-md text-white text-xs font-bold border border-white/25 shadow-lg flex items-center gap-1.5 transition-transform group-hover:scale-105">
+            <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-black/85 text-white text-xs font-bold border border-white/25 shadow-lg flex items-center gap-1.5 transition-transform group-hover:scale-105">
               <span>🔍</span>
               <span>แตะเพื่อขยายเต็มจอ</span>
             </div>
@@ -126,7 +126,7 @@ export default function CoursePosterLightbox({
       {/* Fullscreen Lightbox Modal */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex flex-col items-center justify-between p-3 sm:p-6 overflow-y-auto animate-fade-in"
+          className="fixed inset-0 z-[100] bg-black/92 md:backdrop-blur-md flex flex-col items-center justify-between p-3 sm:p-6 overflow-y-auto animate-fade-in"
           onClick={() => setIsOpen(false)}
           role="dialog"
           aria-modal="true"

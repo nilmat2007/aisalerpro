@@ -509,7 +509,7 @@ export default function Lesson21PreviewPlayer({
 
         {/* Top-Right Live Timer Pill */}
         {!isEnded && !hasVideoError && (
-          <div className="absolute top-3 right-3 z-20 px-3 py-1 rounded-full bg-black/80 backdrop-blur-md text-white text-xs font-extrabold border border-white/20 flex items-center gap-1.5 pointer-events-none">
+          <div className="absolute top-3 right-3 z-20 px-3 py-1 rounded-full bg-black/85 text-white text-xs font-extrabold border border-white/20 flex items-center gap-1.5 pointer-events-none">
             <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>
               ⏱️ ตัวอย่างฟรี {formatTime(currentTime)} / {formatTime(duration)}
@@ -549,7 +549,7 @@ export default function Lesson21PreviewPlayer({
         {!isPlaying && !isEnded && !hasVideoError && (
           <div
             onClick={handleTogglePlay}
-            className="absolute inset-0 z-20 bg-black/45 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center cursor-pointer group"
+            className="absolute inset-0 z-20 bg-black/45 flex flex-col items-center justify-center p-4 text-center cursor-pointer group"
           >
             <button
               type="button"

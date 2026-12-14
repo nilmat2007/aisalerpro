@@ -136,7 +136,7 @@ h3,
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: var(--transition);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
   padding: 0;
   user-select: none;
   box-shadow: var(--shadow);
@@ -154,14 +154,13 @@ h3,
   border: 1.5px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
-  transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
 }
 
 .puppap-card-inner {
   background: var(--bg-deep);
   border: 1.5px solid var(--border-light);
   border-radius: var(--radius-sm);
-  transition: background-color var(--transition), border-color var(--transition);
 }
 
 /* 3. PRO · LIFETIME Badge */
@@ -177,7 +176,7 @@ h3,
   border: 1.5px solid var(--accent);
   color: var(--accent);
   background: var(--accent-dim);
-  transition: all var(--transition);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
 }
 
 /* 4. Platform Tabs / Pills */
@@ -192,7 +191,7 @@ h3,
   color: var(--text-primary);
   font-size: 12px;
   font-weight: 700;
-  transition: var(--transition);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
   box-shadow: var(--shadow);
 }
 .puppap-tab:hover {
@@ -212,7 +211,7 @@ h3,
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
   font-weight: 700;
-  transition: var(--transition);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
 }
 .puppap-btn-primary:hover {
   background: var(--accent-hover);
@@ -225,7 +224,7 @@ h3,
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
   font-weight: 600;
-  transition: var(--transition);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
 }
 .puppap-btn-secondary:hover {
   background: var(--bg-hover);
@@ -469,6 +468,31 @@ a[data-nav-loading="true"] {
   box-shadow:
     0 0 20px rgba(251, 191, 36, 0.35),
     inset 0 0 14px rgba(253, 224, 71, 0.25);
+}
+
+/* Off-screen rendering skip with explicit contain-intrinsic-size to prevent scroll jump */
+.puppap-cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}
+
+.puppap-cv-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
+/* Pause infinite animations outside viewport or above concurrency cap */
+.puppap-anim-paused,
+.puppap-anim-paused::after {
+  animation-play-state: paused !important;
+}
+
+/* Disable heavy pseudo-element shimmer sweep on small mobile screens */
+@media (max-width: 767px) {
+  .puppap-cta-animated::after,
+  .puppap-gold-cta-animated::after {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

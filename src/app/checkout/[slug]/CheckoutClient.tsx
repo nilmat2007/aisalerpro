@@ -8,7 +8,6 @@ import ThemeToggle from '@/components/ThemeToggle';
 import CoursePosterLightbox from '@/components/CoursePosterLightbox';
 import CourseBonusToolsShowcase from '@/components/CourseBonusToolsShowcase';
 import AllInOneUpsellBanner from '@/components/AllInOneUpsellBanner';
-import jsQR from 'jsqr';
 import QRCode from 'qrcode';
 import {
   generatePromptPayPayload,
@@ -26,9 +25,10 @@ import {
 } from '@/lib/meta-pixel';
 import { detectInAppBrowser, type InAppDetection } from '@/lib/in-app-browser';
 
-// Multi-zone & high-contrast QR code scanner for Thai Bank Mini-QR codes on slips
-function decodeSlipQrCode(img: HTMLImageElement): string | null {
+// Multi-zone & high-contrast QR code scanner for Thai Bank Mini-QR codes on slips (lazy-loaded on slip upload)
+async function decodeSlipQrCode(img: HTMLImageElement): Promise<string | null> {
   try {
+    const { default: jsQR } = await import('jsqr');
     const zones = [
       // 1. Full image
       { sx: 0, sy: 0, sw: 1, sh: 1, scale: 1 },
@@ -96,9 +96,9 @@ async function prepareSlipImage(file: File): Promise<{
           qrPayload: null,
         });
       };
-      img.onload = () => {
+      img.onload = async () => {
         try {
-          const qrPayload = decodeSlipQrCode(img);
+          const qrPayload = await decodeSlipQrCode(img);
 
           const maxDim = 1280;
           let width = img.width;
@@ -163,6 +163,7 @@ export default function CheckoutClient({
   isGuest = false,
   alreadyOwned = false,
   initialOrder = null,
+  allTools = null,
 }: {
   tool: any;
   userEmail: string;
@@ -170,6 +171,7 @@ export default function CheckoutClient({
   isGuest?: boolean;
   alreadyOwned?: boolean;
   initialOrder?: any;
+  allTools?: any[] | null;
 }) {
   const hasInitialPending = initialOrder?.status === 'pending';
   const [step, setStep] = useState(hasInitialPending ? 3 : 2);
@@ -875,6 +877,7 @@ export default function CheckoutClient({
               {!isAllInOne && (
                 <AllInOneUpsellBanner
                   variant="compact"
+                  tools={allTools}
                   currentToolSlug={tool.slug}
                   dismissPersistence="tab"
                   source="checkout_page"

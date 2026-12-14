@@ -7,8 +7,10 @@ import CourseHeroVideo from '@/components/CourseHeroVideo';
 import CoursePosterLightbox from '@/components/CoursePosterLightbox';
 import CourseCoreHighlights from '@/components/CourseCoreHighlights';
 import CourseBonusToolsShowcase from '@/components/CourseBonusToolsShowcase';
-import Lesson21PreviewPlayer from '@/components/Lesson21PreviewPlayer';
-import AllInOneUpsellBanner from '@/components/AllInOneUpsellBanner';
+import {
+  DeferredAllInOneUpsellBanner as AllInOneUpsellBanner,
+  DeferredLesson21PreviewPlayer,
+} from '@/components/DeferredBelowFold';
 import { getPriceInfo } from '@/lib/price-utils';
 import { captureUtmContent, fbViewContent } from '@/lib/meta-pixel';
 
@@ -16,12 +18,14 @@ interface CoursesClientProps {
   course: any;
   hasAccess: boolean;
   user: any | null;
+  allTools?: any[] | null;
 }
 
 export default function CoursesClient({
   course,
   hasAccess,
   user,
+  allTools = null,
 }: CoursesClientProps) {
   const feat = (typeof course?.features === 'object' && course?.features !== null) ? course.features : {};
   const lessons = Array.isArray(feat.lessons) ? feat.lessons : [];
@@ -295,9 +299,10 @@ export default function CoursesClient({
                       </button>
                     </div>
 
-                    {/* All-in-One 999 VIP Package Upsell (puppap-all-in-one) immediately after ดูสารบัญ 22 บท */}
+                    {/* All-in-One 999 VIP Package Upsell (puppap-all-in-one, deferred below fold + SSR tools prop) */}
                     <AllInOneUpsellBanner
                       variant="compact"
+                      tools={allTools}
                       currentToolSlug={course?.slug || 'tiktok-ai-affiliate'}
                       source="courses_banner"
                       className="mt-2"
@@ -356,9 +361,10 @@ export default function CoursesClient({
 
           {!hasAccess && (
             <div className="lg:col-span-12 pt-2 border-t border-[var(--border-light)]/70">
-              {/* All-in-One 799 VIP Package Upsell (puppap-all-in-one) Spanning Full Width for Balanced Desktop Grid */}
+              {/* All-in-One VIP Package Upsell (puppap-all-in-one, deferred below fold + SSR tools prop) */}
               <AllInOneUpsellBanner
                 variant="hero"
+                tools={allTools}
                 currentToolSlug={course?.slug || 'tiktok-ai-affiliate'}
                 source="courses_banner"
               />
@@ -367,9 +373,9 @@ export default function CoursesClient({
         </div>
       </section>
 
-      {/* Featured 1-Minute Lesson 21 Video Preview Section (Positioned right between Hero & Curriculum) */}
+      {/* Featured 1-Minute Lesson 21 Video Preview Section (Deferred below fold) */}
       <section className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-8 sm:pt-12">
-        <Lesson21PreviewPlayer
+        <DeferredLesson21PreviewPlayer
           hasAccess={hasAccess}
           courseSlug={course?.slug || 'tiktok-ai-affiliate'}
           priceFormatted={priceInfo.formattedPrice}
@@ -381,7 +387,7 @@ export default function CoursesClient({
       </section>
 
       {/* Main Content: Curriculum Overview */}
-      <main id="curriculum" className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-10 scroll-mt-20">
+      <main id="curriculum" className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-10 scroll-mt-20 puppap-cv-section">
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-[var(--text-primary)] mb-2 flex items-center gap-2">
             <span className="text-[var(--accent)]">❖</span> สารบัญ {lessons.length || 22} บทเรียน (Curriculum)
@@ -398,7 +404,7 @@ export default function CoursesClient({
             return (
               <div
                 key={mod.id}
-                className="puppap-card overflow-hidden border-[var(--border-light)] transition-all"
+                className="puppap-card overflow-hidden border-[var(--border-light)]"
               >
                 {/* Module Header Toggle */}
                 <button
@@ -687,9 +693,9 @@ export default function CoursesClient({
         </section>
       </main>
 
-      {/* Mobile Sticky Bottom Buy Bar (เฉพาะผู้ที่ยังไม่ได้ซื้อคอร์สบนมือถือ) */}
+      {/* Mobile Sticky Bottom Buy Bar (solid translucent bg on mobile) */}
       {!hasAccess && (
-        <div className="fixed bottom-0 inset-x-0 z-40 sm:hidden bg-[var(--bg-card)]/95 backdrop-blur-md border-t-2 border-[var(--border-accent)] px-3.5 py-2.5 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]">
+        <div className="fixed bottom-0 inset-x-0 z-40 sm:hidden bg-[var(--bg-card)]/96 border-t-2 border-[var(--border-accent)] px-3.5 py-2.5 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]">
           <div className="max-w-md mx-auto flex items-center justify-between gap-3">
             <div className="shrink-0">
               <div className="flex items-center gap-1.5">

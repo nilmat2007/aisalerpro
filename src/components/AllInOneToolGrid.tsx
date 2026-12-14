@@ -115,7 +115,7 @@ export default function AllInOneToolGrid({
               onClick={() => setActiveIndex(idx === activeIndex ? null : idx)}
               data-testid={`tool-slot-${idx + 1}`}
               aria-label={`รายการที่ ${idx + 1}: ${item.name} (${item.priceLabel})`}
-              className={`group relative flex flex-col items-center justify-between rounded-t-2xl rounded-b-xl px-0.5 sm:px-1 pb-1 pt-3 transition-all text-center cursor-pointer select-none bg-gradient-to-b ${
+              className={`group relative flex flex-col items-center justify-between rounded-t-2xl rounded-b-xl px-0.5 sm:px-1 pb-1 pt-3 transition-transform duration-200 text-center cursor-pointer select-none bg-gradient-to-b ${
                 theme.column
               } ${
                 isCurrent
@@ -254,7 +254,7 @@ export default function AllInOneToolGrid({
                 aria-label={`ดูรายละเอียดรายการที่ ${idx + 1}: ${item.shortTitle}${
                   isCurrent ? ' (ตัวนี้)' : ''
                 }`}
-                className={`relative w-full rounded-xl overflow-hidden transition-all cursor-pointer flex flex-col justify-between ${
+                className={`relative w-full rounded-xl overflow-hidden transition-transform duration-200 cursor-pointer flex flex-col justify-between ${
                   isCurrent
                     ? 'ring-2 ring-emerald-500 bg-emerald-500 p-[1.5px] shadow-[0_0_12px_rgba(16,185,129,0.5)] scale-[1.03]'
                     : isSelected

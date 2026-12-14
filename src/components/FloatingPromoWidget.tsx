@@ -3,15 +3,22 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import AllInOneUpsellBanner from '@/components/AllInOneUpsellBanner';
+import dynamic from 'next/dynamic';
 import PdpaConsentBanner from '@/components/PdpaConsentBanner';
-import { createClient } from '@/lib/supabase/client';
 import {
   ALL_IN_ONE_SLUG,
   COURSE_BUNDLE_BONUS_TOOL_SLUGS,
   getAllInOnePricing,
 } from '@/lib/all-in-one-pricing';
 import { getConsentStatus, trackFunnelEvent } from '@/lib/meta-pixel';
+
+const LazyAllInOneUpsellBanner = dynamic(
+  () => import('@/components/AllInOneUpsellBanner'),
+  {
+    ssr: false,
+    loading: () => <div className="h-[440px] w-full rounded-3xl puppap-skeleton" />,
+  }
+);
 
 const BAR_DISMISS_STORAGE_KEY = 'puppap_floating_promo_dismiss_ts';
 const DISMISS_DURATION_MS = 24 * 60 * 60 * 1000;
@@ -85,19 +92,13 @@ export default function FloatingPromoWidget() {
 
     const handle = schedule(async () => {
       try {
-        // Check client auth session first so guests never trigger noisy 401 on /api/my-tools
-        let hasSession = false;
-        try {
-          const supabase = createClient();
-          const { data } = await supabase.auth.getSession();
-          hasSession = Boolean(data?.session?.user);
-        } catch {
-          hasSession = false;
-        }
+        // Zero-dependency auth cookie check so guests never load Supabase SDK or trigger 401 on /api/my-tools
+        const hasSessionCookie =
+          typeof document !== 'undefined' && /(?:^|;\s*)sb-[^=]+=/.test(document.cookie);
 
         const [toolsRes, myToolsRes] = await Promise.allSettled([
           fetch('/api/tools'),
-          hasSession ? fetch('/api/my-tools') : Promise.resolve(null),
+          hasSessionCookie ? fetch('/api/my-tools') : Promise.resolve(null),
         ]);
 
         if (cancelled) return;
@@ -519,9 +520,9 @@ export default function FloatingPromoWidget() {
               </button>
             </div>
 
-            {/* Tab 1 Content: Visual Layer All-in-One 999 Showcase */}
+            {/* Tab 1 Content: Visual Layer All-in-One 999 Showcase (Dynamic loaded only when modal opens) */}
             {activeTab === 'all_in_one_999' ? (
-              <AllInOneUpsellBanner
+              <LazyAllInOneUpsellBanner
                 variant="modal"
                 tools={tools}
                 currentToolSlug={inferredToolSlug}

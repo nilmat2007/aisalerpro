@@ -65,7 +65,7 @@ export default function FlowToolCard({
     !priceInfo.hasPrice;
 
   return (
-    <div className={`puppap-card overflow-hidden flex flex-col h-full transition-all duration-200 hover:-translate-y-1 hover:shadow-xl ${
+    <div className={`puppap-card puppap-cv-card overflow-hidden flex flex-col h-full transition-transform duration-200 hover:-translate-y-1 hover:shadow-xl ${
       hasAccess ? 'border-emerald-500/50' : ''
     }`}>
       {/* 16:10 Aspect Ratio Cover Poster */}
@@ -105,9 +105,9 @@ export default function FlowToolCard({
           )}
         </div>
 
-        {/* Top Right Tier Badge */}
+        {/* Top Right Tier Badge (solid translucent bg on mobile instead of expensive backdrop-blur) */}
         <div className="absolute top-2.5 right-2.5 z-10">
-          <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold backdrop-blur-md border ${tierInfo.color} shadow-sm bg-white/95 dark:bg-black/85`}>
+          <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${tierInfo.color} shadow-sm bg-white/95 dark:bg-stone-950/92`}>
             {hasAccess ? (
               <svg className="w-3 h-3 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <polyline points="20 6 9 17 4 12" />
@@ -135,7 +135,7 @@ export default function FlowToolCard({
 
         {/* Bottom Right Prominent Price Tag on Poster */}
         {!hasAccess && priceInfo.hasPrice && (
-          <div className="absolute bottom-2.5 right-2.5 z-10 flex items-center gap-1.5 px-3 py-1 rounded-xl bg-stone-950/90 backdrop-blur-md border border-amber-400/60 shadow-lg">
+          <div className="absolute bottom-2.5 right-2.5 z-10 flex items-center gap-1.5 px-3 py-1 rounded-xl bg-stone-950/92 border border-amber-400/60 shadow-lg">
             <span className="text-[11px] text-stone-400 line-through font-mono">
               ฿{priceInfo.formattedOriginal}
             </span>

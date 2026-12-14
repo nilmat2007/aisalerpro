@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { supabase as supabaseAdmin } from '@/lib/supabase'
 import Link from 'next/link'
+import { preload } from 'react-dom'
 import DashboardClient from './DashboardClient'
 import { formatToolUpdateDate } from '@/lib/date-utils'
 import ThemeToggle from '@/components/ThemeToggle'
@@ -8,9 +9,11 @@ import FlowToolCard from '@/components/FlowToolCard'
 import CourseHeroVideo from '@/components/CourseHeroVideo'
 import CourseCoreHighlights from '@/components/CourseCoreHighlights'
 import CourseBonusToolsShowcase from '@/components/CourseBonusToolsShowcase'
-import Lesson21PreviewPlayer from '@/components/Lesson21PreviewPlayer'
-import AllInOneUpsellBanner from '@/components/AllInOneUpsellBanner'
-import DramaOutputShowcase from '@/components/DramaOutputShowcase'
+import {
+  DeferredAllInOneUpsellBanner as AllInOneUpsellBanner,
+  DeferredDramaOutputShowcase,
+  DeferredLesson21PreviewPlayer,
+} from '@/components/DeferredBelowFold'
 import { getPriceInfo } from '@/lib/price-utils'
 import {
   PUBLIC_TOOL_SELECT_COLUMNS,
@@ -30,6 +33,10 @@ export default async function HomePage() {
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) {
+    preload('/images/course-hero-intro-poster.webp', {
+      as: 'image',
+      fetchPriority: 'high',
+    })
     // Landing Page (Parallelized queries)
     const [{ data: rawAllTools }, { data: settings }] = await Promise.all([
       supabase.from('tools').select(PUBLIC_TOOL_SELECT_COLUMNS).order('sort_order'),
@@ -271,7 +278,7 @@ export default async function HomePage() {
               </div>
             </div>
 
-            {/* Full-Width All-in-One 799 VIP Bundle Upsell Card immediately after ดูสารบัญ 22 บท */}
+            {/* Full-Width All-in-One VIP Bundle Upsell Card (puppap-all-in-one, deferred below fold) */}
             <div className="lg:col-span-12 pt-2 border-t border-[var(--border-light)]/70">
               <AllInOneUpsellBanner
                 variant="hero"
@@ -282,8 +289,8 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* Embedded Lesson 21 ~1-Minute Preview + Adjacent Action Bar */}
-          <Lesson21PreviewPlayer
+          {/* Embedded Lesson 21 ~1-Minute Preview + Adjacent Action Bar (Deferred below fold) */}
+          <DeferredLesson21PreviewPlayer
             hasAccess={false}
             courseSlug="tiktok-ai-affiliate"
             priceFormatted={coursePrice.formattedPrice}
@@ -294,7 +301,7 @@ export default async function HomePage() {
 
         {/* Tools Section */}
         <main className="max-w-6xl w-full mx-auto px-4 py-8 space-y-8">
-          <DramaOutputShowcase enableStudioTabs />
+          <DeferredDramaOutputShowcase enableStudioTabs />
 
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
