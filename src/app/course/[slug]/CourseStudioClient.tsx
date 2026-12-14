@@ -471,14 +471,21 @@ export default function CourseStudioClient({
                     <span>{user?.email || 'นักเรียน PUP PAP AI'}</span>
                   </div>
 
-                  {/* ⛶ Smart Fullscreen Button */}
+                  {/* Smart Fullscreen Button (Inline SVG) */}
                   <button
                     type="button"
                     onClick={toggleFullscreen}
-                    className="absolute top-3 right-3 z-30 px-2.5 py-1 rounded-lg bg-black/65 hover:bg-black/85 backdrop-blur-xs text-white/85 hover:text-white text-xs font-semibold flex items-center gap-1.5 border border-white/20 transition-all shadow-md active:scale-95"
+                    className="absolute top-3 right-3 z-30 px-2.5 py-1 rounded-lg bg-black/65 hover:bg-black/85 backdrop-blur-xs text-white/85 hover:text-white text-xs font-semibold flex items-center gap-1.5 border border-white/20 transition-all shadow-md active:scale-95 cursor-pointer"
                     title={isFullscreen ? 'ย่อหน้าจอ' : 'ขยายเต็มจอ (Smart Fullscreen)'}
                   >
-                    <span>{isFullscreen ? '🗗 ย่อจอ' : '⛶ เต็มจอ'}</span>
+                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                      {isFullscreen ? (
+                        <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+                      ) : (
+                        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+                      )}
+                    </svg>
+                    <span>{isFullscreen ? 'ย่อจอ' : 'เต็มจอ'}</span>
                   </button>
                 </div>
               ) : (
@@ -590,10 +597,17 @@ export default function CourseStudioClient({
                 <button
                   type="button"
                   onClick={toggleFullscreen}
-                  className="puppap-btn-secondary px-3.5 py-2.5 text-xs font-bold flex items-center gap-1.5 shadow-xs"
+                  className="puppap-btn-secondary px-3.5 py-2.5 text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
                   title="ขยายเครื่องเล่นวิดีโอเต็มหน้าจอ (Smart Fullscreen)"
                 >
-                  <span>{isFullscreen ? '🗗 ย่อหน้าจอ' : '⛶ ขยายเต็มจอ'}</span>
+                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                    {isFullscreen ? (
+                      <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+                    ) : (
+                      <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+                    )}
+                  </svg>
+                  <span>{isFullscreen ? 'ย่อหน้าจอ' : 'ขยายเต็มจอ'}</span>
                 </button>
               )}
             </div>

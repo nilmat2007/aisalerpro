@@ -42,10 +42,12 @@ export default function CourseHeroVideo({
   const trackRef = useRef<HTMLTrackElement>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
+  const [hasStartedVideo, setHasStartedVideo] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
   const [isAutoplayBlocked, setIsAutoplayBlocked] = useState(false);
   const [isReducedMotionOrData, setIsReducedMotionOrData] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(true);
   const [hasVideoError, setHasVideoError] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(22.4);
@@ -85,19 +87,26 @@ export default function CourseHeroVideo({
       typeof window.matchMedia === 'function'
         ? window.matchMedia('(prefers-reduced-data: reduce)')
         : null;
+    const mqMobile =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(max-width: 767px)')
+        : null;
 
     const updatePref = () => {
       setIsReducedMotionOrData(
         Boolean(saveData || mqMotion?.matches || mqData?.matches)
       );
+      setIsMobileViewport(Boolean(mqMobile ? mqMobile.matches : window.innerWidth < 768));
     };
     updatePref();
 
     mqMotion?.addEventListener?.('change', updatePref);
     mqData?.addEventListener?.('change', updatePref);
+    mqMobile?.addEventListener?.('change', updatePref);
     return () => {
       mqMotion?.removeEventListener?.('change', updatePref);
       mqData?.removeEventListener?.('change', updatePref);
+      mqMobile?.removeEventListener?.('change', updatePref);
     };
   }, []);
 
@@ -164,9 +173,9 @@ export default function CourseHeroVideo({
     };
   }, [isMuted, syncCaptionTrackMode]);
 
-  // 4. IntersectionObserver: Try-Unmuted-First Autoplay at >= 0.5, fallback to Muted Autoplay if blocked, pause when scrolled out (< 0.25)
+  // 4. IntersectionObserver: Desktop-only autoplay (Mobile & Save-Data stay Tap-to-Play so 1.94 MB MP4 never blocks LCP)
   useEffect(() => {
-    if (isReducedMotionOrData || hasVideoError) return;
+    if (isReducedMotionOrData || isMobileViewport || hasVideoError) return;
     const el = containerRef.current;
     const video = videoRef.current;
     if (!el || !video || typeof IntersectionObserver === 'undefined') return;
@@ -234,6 +243,7 @@ export default function CourseHeroVideo({
     return () => observer.disconnect();
   }, [
     isReducedMotionOrData,
+    isMobileViewport,
     hasVideoError,
     isEnded,
     pageContext,
@@ -449,6 +459,20 @@ export default function CourseHeroVideo({
         onContextMenu={(e) => e.preventDefault()}
         className="relative w-full max-h-[50vh] sm:max-h-none lg:max-h-[80vh] aspect-[9/16] mx-auto rounded-2xl overflow-hidden border-2 border-[var(--border-accent)] shadow-xl bg-[#0F0F12] select-none"
       >
+        {/* Crisp WebP Poster as immediate LCP element before video playback starts */}
+        {!hasStartedVideo && !hasVideoError && (
+          <img
+            src="/images/course-hero-intro-poster.webp"
+            alt="วิดีโอแนะนำคอร์ส ปั้นนายหน้า TikTok ด้วย AI ปักตะกร้า"
+            width={720}
+            height={1280}
+            fetchPriority="high"
+            decoding="async"
+            onClick={handleTogglePlay}
+            className="absolute inset-0 z-10 w-full h-full object-cover cursor-pointer"
+          />
+        )}
+
         <video
           ref={videoRef}
           src="/videos/course-hero-intro.mp4"
@@ -458,7 +482,7 @@ export default function CourseHeroVideo({
           playsInline
           loop={false}
           muted={isMuted}
-          preload={isReducedMotionOrData ? 'none' : 'metadata'}
+          preload="none"
           controls={false}
           controlsList="nodownload noplaybackrate"
           disablePictureInPicture
@@ -469,6 +493,7 @@ export default function CourseHeroVideo({
           }}
           onTimeUpdate={handleTimeUpdate}
           onPlay={() => {
+            setHasStartedVideo(true);
             setIsPlaying(true);
             announceActiveMedia('play');
           }}

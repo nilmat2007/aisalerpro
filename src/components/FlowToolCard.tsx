@@ -74,8 +74,9 @@ export default function FlowToolCard({
           <img
             src={posterImg}
             alt={tool.name}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             loading="lazy"
+            decoding="async"
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[var(--bg-secondary)] to-[var(--bg-deep)]">
@@ -151,7 +152,15 @@ export default function FlowToolCard({
         <div className="flex items-start gap-3.5 mb-3">
           <div className="relative w-14 h-14 rounded-2xl overflow-hidden shrink-0 border border-[var(--border)] bg-white shadow-sm flex items-center justify-center">
             {logoImg ? (
-              <img src={logoImg} alt="" className="w-full h-full object-cover" />
+              <img
+                src={logoImg}
+                alt=""
+                width={56}
+                height={56}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
             ) : (
               <span className="text-2xl">{tool.icon || '⚡'}</span>
             )}

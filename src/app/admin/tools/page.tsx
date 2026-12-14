@@ -38,13 +38,71 @@ export default function AdminToolsPage() {
   const posterRef = useRef<HTMLInputElement>(null)
   const logoRef = useRef<HTMLInputElement>(null)
 
+  // Auto-compress oversized poster/logo uploads client-side before pushing to Supabase Storage
+  const compressImageForUpload = async (file: File, maxDim: number): Promise<{ blob: Blob; ext: string; contentType: string }> => {
+    if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') {
+      return { blob: file, ext: file.name.split('.').pop() || 'png', contentType: file.type || 'image/png' }
+    }
+    return new Promise((resolve) => {
+      const img = new Image()
+      const objectUrl = URL.createObjectURL(file)
+      img.onload = () => {
+        try {
+          let { width, height } = img
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height * maxDim) / width)
+              width = maxDim
+            } else {
+              width = Math.round((width * maxDim) / height)
+              height = maxDim
+            }
+          }
+          const canvas = document.createElement('canvas')
+          canvas.width = width
+          canvas.height = height
+          const ctx = canvas.getContext('2d')
+          if (!ctx) {
+            URL.revokeObjectURL(objectUrl)
+            resolve({ blob: file, ext: file.name.split('.').pop() || 'jpg', contentType: file.type })
+            return
+          }
+          ctx.drawImage(img, 0, 0, width, height)
+          canvas.toBlob(
+            (blob) => {
+              URL.revokeObjectURL(objectUrl)
+              if (blob && blob.size < file.size) {
+                resolve({ blob, ext: 'webp', contentType: 'image/webp' })
+              } else {
+                resolve({ blob: file, ext: file.name.split('.').pop() || 'jpg', contentType: file.type })
+              }
+            },
+            'image/webp',
+            0.82
+          )
+        } catch {
+          URL.revokeObjectURL(objectUrl)
+          resolve({ blob: file, ext: file.name.split('.').pop() || 'jpg', contentType: file.type })
+        }
+      }
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl)
+        resolve({ blob: file, ext: file.name.split('.').pop() || 'jpg', contentType: file.type })
+      }
+      img.src = objectUrl
+    })
+  }
+
   const handleImageUpload = async (file: File, type: 'poster' | 'logo') => {
     setUploading(type)
     try {
       const supabase = createClient()
-      const ext = file.name.split('.').pop()
+      const maxDim = type === 'logo' ? 512 : 1200
+      const { blob, ext, contentType } = await compressImageForUpload(file, maxDim)
       const fileName = `${type}_${Date.now()}.${ext}`
-      const { error } = await supabase.storage.from('tool-images').upload(fileName, file)
+      const { error } = await supabase.storage
+        .from('tool-images')
+        .upload(fileName, blob, { contentType, cacheControl: '31536000' })
       if (error) throw error
       const { data: { publicUrl } } = supabase.storage.from('tool-images').getPublicUrl(fileName)
       if (type === 'poster') {

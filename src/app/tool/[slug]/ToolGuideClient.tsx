@@ -22,6 +22,9 @@ export default function ToolGuideClient({
   trialFlowUrl = '',
   initialFlowUrl = '',
   initialTutorialVideoUrl = '',
+  initialTool = null,
+  initialGuides = [],
+  initialAllTools = [],
 }: {
   slug: string;
   hasAccess: boolean;
@@ -31,13 +34,16 @@ export default function ToolGuideClient({
   trialFlowUrl?: string;
   initialFlowUrl?: string;
   initialTutorialVideoUrl?: string;
+  initialTool?: any;
+  initialGuides?: any[];
+  initialAllTools?: any[];
 }) {
   const router = useRouter();
 
-  const [tool, setTool] = useState<any>(null);
-  const [allTools, setAllTools] = useState<any[]>([]);
-  const [guideSections, setGuideSections] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [tool, setTool] = useState<any>(initialTool);
+  const [allTools, setAllTools] = useState<any[]>(initialAllTools);
+  const [guideSections, setGuideSections] = useState<any[]>(initialGuides);
+  const [loading, setLoading] = useState(!initialTool);
   const [isUnlocked, setIsUnlocked] = useState(hasAccess);
   const [unlockedFlowUrl, setUnlockedFlowUrl] = useState(initialFlowUrl);
   const [unlockedTutorialVideoUrl, setUnlockedTutorialVideoUrl] = useState(initialTutorialVideoUrl);
@@ -94,6 +100,8 @@ export default function ToolGuideClient({
   };
 
   useEffect(() => {
+    if (initialTool) return;
+
     async function fetchData() {
       try {
         const res = await fetch(`/api/tools`);
@@ -123,7 +131,7 @@ export default function ToolGuideClient({
     if (slug) {
       fetchData();
     }
-  }, [slug, router]);
+  }, [slug, router, initialTool, hasAccess]);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -515,14 +523,21 @@ export default function ToolGuideClient({
                     <span>{userEmail || 'สมาชิก PUP PAP AI'}</span>
                   </div>
 
-                  {/* Smart Fullscreen Button */}
+                  {/* Smart Fullscreen Button (Inline SVG) */}
                   <button
                     type="button"
                     onClick={toggleFullscreen}
-                    className="absolute top-3 right-3 z-30 px-2.5 py-1 rounded-lg bg-black/65 hover:bg-black/85 backdrop-blur-xs text-white/85 hover:text-white text-xs font-semibold flex items-center gap-1.5 border border-white/20 transition-all shadow-md active:scale-95"
+                    className="absolute top-3 right-3 z-30 px-2.5 py-1 rounded-lg bg-black/65 hover:bg-black/85 backdrop-blur-xs text-white/85 hover:text-white text-xs font-semibold flex items-center gap-1.5 border border-white/20 transition-all shadow-md active:scale-95 cursor-pointer"
                     title={isFullscreen ? 'ย่อหน้าจอ' : 'ขยายเต็มจอ (Smart Fullscreen)'}
                   >
-                    <span>{isFullscreen ? '🗗 ย่อจอ' : '⛶ เต็มจอ'}</span>
+                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                      {isFullscreen ? (
+                        <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+                      ) : (
+                        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+                      )}
+                    </svg>
+                    <span>{isFullscreen ? 'ย่อจอ' : 'เต็มจอ'}</span>
                   </button>
                 </div>
               ) : (
