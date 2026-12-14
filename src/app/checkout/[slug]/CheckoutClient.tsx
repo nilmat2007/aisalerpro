@@ -8,7 +8,7 @@ import dynamic from 'next/dynamic';
 import ThemeToggle from '@/components/ThemeToggle';
 import CoursePosterLightbox from '@/components/CoursePosterLightbox';
 import CourseBonusToolsShowcase from '@/components/CourseBonusToolsShowcase';
-import { getAllInOnePricing } from '@/lib/all-in-one-pricing';
+import { COURSE_LESSON_COUNT, getAllInOnePricing } from '@/lib/all-in-one-pricing';
 import QRCode from 'qrcode';
 
 const AllInOneUpsellBanner = dynamic(
@@ -610,7 +610,7 @@ export default function CheckoutClient({
             </div>
 
             <div className="pt-2 border-t border-[var(--border-light)]">
-              <Link href="/" className="text-xs font-bold text-[var(--accent)] hover:underline">
+              <Link href="/" className="text-xs font-bold text-[var(--accent-text)] hover:underline">
                 ← กลับไปยังหน้าแดชบอร์ดหลักของคุณ
               </Link>
             </div>
@@ -642,7 +642,7 @@ export default function CheckoutClient({
               className="w-7 h-7 rounded-lg object-cover border border-[var(--border)] bg-white shadow-2xs shrink-0"
             />
             <span className="font-black text-sm sm:text-base tracking-tight text-[var(--text-primary)] whitespace-nowrap">
-              PUP PAP <span className="text-[var(--accent)]">AI</span>
+              PUP PAP <span className="text-[var(--accent-text)]">AI</span>
             </span>
           </Link>
 
@@ -754,7 +754,7 @@ export default function CheckoutClient({
                       <ul className="space-y-1 text-xs text-[var(--text-primary)] font-semibold">
                         <li className="flex items-start gap-1.5">
                           <span className="text-emerald-600 dark:text-emerald-400 font-black">✓</span>
-                          <span>🎓 คอร์สเรียนนายหน้า TikTok ด้วย AI ครบ 22 บทเรียน (มูลค่า ฿799)</span>
+                          <span>🎓 คอร์สเรียนนายหน้า TikTok ด้วย AI ครบ {COURSE_LESSON_COUNT} บทเรียน (มูลค่า ฿799)</span>
                         </li>
                         <li className="flex items-start gap-1.5">
                           <span className="text-emerald-600 dark:text-emerald-400 font-black">✓</span>
@@ -783,7 +783,7 @@ export default function CheckoutClient({
                       <ul className="space-y-1 text-xs text-[var(--text-primary)] font-semibold">
                         <li className="flex items-start gap-1.5">
                           <span className="text-emerald-600 dark:text-emerald-400 font-black">✓</span>
-                          <span>🎓 คอร์สเรียน ปั้นนายหน้า TikTok ด้วย AI ปักตะกร้า (22 บทเรียนเต็ม)</span>
+                          <span>🎓 คอร์สเรียน ปั้นนายหน้า TikTok ด้วย AI ปักตะกร้า ({COURSE_LESSON_COUNT} บทเรียนเต็ม)</span>
                         </li>
                         <li className="flex items-start gap-1.5">
                           <span className="text-emerald-600 dark:text-emerald-400 font-black">✓</span>
@@ -809,7 +809,7 @@ export default function CheckoutClient({
                           ประหยัด ฿{priceInfo.savingsFormatted}
                         </span>
                       </div>
-                      <span className="text-3xl sm:text-4xl font-black text-[var(--accent)]">
+                      <span className="text-3xl sm:text-4xl font-black text-[var(--accent-text)]">
                         ฿{displayPrice}
                       </span>
                     </div>
@@ -837,7 +837,7 @@ export default function CheckoutClient({
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="text-xs font-bold text-[var(--accent)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                  className="text-xs font-bold text-[var(--accent-text)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   ดูรายละเอียด
                 </button>
@@ -878,7 +878,7 @@ export default function CheckoutClient({
                 </div>
 
                 <div className="text-right shrink-0">
-                  <div className="text-xl sm:text-2xl font-black text-[var(--accent)] leading-none" data-testid="checkout-summary-price">
+                  <div className="text-xl sm:text-2xl font-black text-[var(--accent-text)] leading-none" data-testid="checkout-summary-price">
                     ฿{displayPrice}
                   </div>
                   {priceInfo.hasPrice && priceInfo.discountPercent > 0 && (
@@ -1019,7 +1019,7 @@ export default function CheckoutClient({
                     <span className="text-xs sm:text-sm font-black text-amber-900 dark:text-amber-300 leading-snug">
                       👑 หรืออัปเกรดเหมา ฿{upsellPricing.packagePriceFormatted} ได้ครบ {upsellPricing.itemCount} รายการ (ประหยัด ฿{upsellPricing.savingsFormatted})
                     </span>
-                    <span className="text-xs font-extrabold text-[var(--accent)] shrink-0 whitespace-nowrap">
+                    <span className="text-xs font-extrabold text-[var(--accent-text)] shrink-0 whitespace-nowrap">
                       {upsellExpanded ? 'ซ่อน ▴' : 'ดูความคุ้ม ▾'}
                     </span>
                   </button>
@@ -1108,7 +1108,7 @@ export default function CheckoutClient({
                           <div className="max-h-56 rounded-xl overflow-hidden border border-[var(--border)] shadow-md bg-white">
                             <img src={preview} alt="Slip preview" className="max-h-56 object-contain" />
                           </div>
-                          <span className="text-xs sm:text-sm font-bold text-[var(--accent)] hover:underline pt-2">
+                          <span className="text-xs sm:text-sm font-bold text-[var(--accent-text)] hover:underline pt-2">
                             🔄 คลิกเพื่อเปลี่ยนรูปสลิป
                           </span>
                         </div>
@@ -1179,14 +1179,14 @@ export default function CheckoutClient({
                       </div>
                       <ul className="space-y-1.5 text-xs text-[var(--text-primary)] font-semibold">
                         <li className="flex items-center justify-between gap-2">
-                          <span>1. 🎓 คอร์สเรียน ปั้นนายหน้า TikTok (22 บทเรียน)</span>
-                          <Link href="/course/tiktok-ai-affiliate" className="text-[var(--accent)] hover:underline font-black shrink-0">
+                          <span>1. 🎓 คอร์สเรียน ปั้นนายหน้า TikTok ({COURSE_LESSON_COUNT} บทเรียน)</span>
+                          <Link href="/course/tiktok-ai-affiliate" className="text-[var(--accent-text)] hover:underline font-black shrink-0">
                             เข้าเรียน →
                           </Link>
                         </li>
                         <li className="flex items-center justify-between gap-2">
                           <span>2. ❖ คลังเครื่องมือ AI Flow Tools ทั้งหมดทุกตัว</span>
-                          <Link href="/flow-tools" className="text-[var(--accent)] hover:underline font-black shrink-0">
+                          <Link href="/flow-tools" className="text-[var(--accent-text)] hover:underline font-black shrink-0">
                             เปิดคลังเครื่องมือ →
                           </Link>
                         </li>
@@ -1203,20 +1203,20 @@ export default function CheckoutClient({
                       </div>
                       <ul className="space-y-1.5 text-xs text-[var(--text-primary)] font-semibold">
                         <li className="flex items-center justify-between gap-2">
-                          <span>1. 🎓 คอร์สเรียน ปั้นนายหน้า TikTok (22 บท)</span>
-                          <Link href="/course/tiktok-ai-affiliate" className="text-[var(--accent)] hover:underline font-black shrink-0">
+                          <span>1. 🎓 คอร์สเรียน ปั้นนายหน้า TikTok ({COURSE_LESSON_COUNT} บท)</span>
+                          <Link href="/course/tiktok-ai-affiliate" className="text-[var(--accent-text)] hover:underline font-black shrink-0">
                             เข้าเรียน →
                           </Link>
                         </li>
                         <li className="flex items-center justify-between gap-2">
                           <span>2. 👗 PUP PAP Fashion Studio</span>
-                          <Link href="/tool/puppap-fashion-studio" className="text-[var(--accent)] hover:underline font-black shrink-0">
+                          <Link href="/tool/puppap-fashion-studio" className="text-[var(--accent-text)] hover:underline font-black shrink-0">
                             เปิดใช้ →
                           </Link>
                         </li>
                         <li className="flex items-center justify-between gap-2">
                           <span>3. 📦 PUPPAP AI UGC Product</span>
-                          <Link href="/tool/puppap-ugc-product" className="text-[var(--accent)] hover:underline font-black shrink-0">
+                          <Link href="/tool/puppap-ugc-product" className="text-[var(--accent-text)] hover:underline font-black shrink-0">
                             เปิดใช้ →
                           </Link>
                         </li>
@@ -1334,7 +1334,7 @@ export default function CheckoutClient({
                           setFile(null);
                           setStep(2);
                         }}
-                        className="text-xs text-[var(--accent)] hover:underline font-bold"
+                        className="text-xs text-[var(--accent-text)] hover:underline font-bold"
                       >
                         🔄 แนบสลิปผิดรูป? กดตรงนี้เพื่อเปลี่ยนรูปสลิปใหม่
                       </button>

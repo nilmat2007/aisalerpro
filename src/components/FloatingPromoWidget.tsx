@@ -8,6 +8,7 @@ import PdpaConsentBanner from '@/components/PdpaConsentBanner';
 import {
   ALL_IN_ONE_SLUG,
   COURSE_BUNDLE_BONUS_TOOL_SLUGS,
+  COURSE_LESSON_COUNT,
   getAllInOnePricing,
 } from '@/lib/all-in-one-pricing';
 import { getConsentStatus, trackFunnelEvent } from '@/lib/meta-pixel';
@@ -544,7 +545,7 @@ export default function FloatingPromoWidget() {
                     <div className="aspect-square rounded-2xl overflow-hidden border-2 border-amber-400/70 shadow-xl bg-stone-950">
                       <img
                         src="/images/poster-course-tiktok-ai.jpg"
-                        alt="คอร์สนายหน้า TikTok ด้วย AI ปักตะกร้า (22 บทเรียน)"
+                        alt={`คอร์สนายหน้า TikTok ด้วย AI ปักตะกร้า (${COURSE_LESSON_COUNT} บทเรียน)`}
                         loading="lazy"
                         decoding="async"
                         className="w-full h-full object-cover"
@@ -556,7 +557,7 @@ export default function FloatingPromoWidget() {
                   <div className="sm:col-span-7 space-y-3">
                     <div className="text-center sm:text-left">
                       <h3 className="text-base sm:text-lg font-black text-amber-300 leading-snug">
-                        คอร์สนายหน้า TikTok ด้วย AI ปักตะกร้า (22 บทเรียน)
+                        คอร์สนายหน้า TikTok ด้วย AI ปักตะกร้า ({COURSE_LESSON_COUNT} บทเรียน)
                       </h3>
                       <div className="mt-1 flex items-baseline justify-center sm:justify-start gap-2">
                         <span className="text-3xl sm:text-4xl font-black text-emerald-400">
@@ -613,7 +614,7 @@ export default function FloatingPromoWidget() {
                   data-testid="promo-course-159-cta"
                   className="puppap-btn-primary w-full py-3.5 px-6 rounded-2xl text-sm sm:text-base font-black inline-flex items-center justify-center gap-2"
                 >
-                  <span>🎓 สมัครคอร์ส 22 บท + รับฟรี 2 โปรแกรม AI เพียง ฿{pricing.coursePriceFormatted}</span>
+                  <span>🎓 สมัครคอร์ส {COURSE_LESSON_COUNT} บท + รับฟรี 2 โปรแกรม AI เพียง ฿{pricing.coursePriceFormatted}</span>
                   <span>→</span>
                 </Link>
               </div>

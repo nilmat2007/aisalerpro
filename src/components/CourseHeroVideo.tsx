@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import CoursePosterLightbox from '@/components/CoursePosterLightbox';
+import { COURSE_LESSON_COUNT } from '@/lib/all-in-one-pricing';
 import {
   getHeroVideoAbVariant,
   trackFunnelEvent,
@@ -647,7 +648,7 @@ export default function CourseHeroVideo({
               ✨ มือใหม่ทำตามได้บนมือถือเครื่องเดียว
             </span>
             <p className="text-xs sm:text-sm font-extrabold leading-snug">
-              เริ่มต้นสร้างรายได้ด้วย AI ปักตะกร้า ครบ 22 บทเรียนตลอดชีพ
+              เริ่มต้นสร้างรายได้ด้วย AI ปักตะกร้า ครบ {COURSE_LESSON_COUNT} บทเรียนตลอดชีพ
             </p>
 
             {!hideEnrollCta && (

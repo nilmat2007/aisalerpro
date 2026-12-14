@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { COURSE_LESSON_COUNT } from '@/lib/all-in-one-pricing';
 
 const STORAGE_ROOT =
   'https://guhdweujxgsbflkvgryb.supabase.co/storage/v1/object/public/tool-images';
@@ -816,7 +817,7 @@ const SHOWCASE_META: Record<
     soundOnLabel: '🔊 แตะเปิดฟังเสียงพรีเซนเตอร์รีวิวไทย',
     recipeTitle: 'สูตรสร้างคลิปรีวิวสินค้า UGC ที่ใช้ในคลิปนี้',
     ctaHeadline:
-      '🎁 พิเศษ! เครื่องมือนี้แถมฟรีเมื่อสมัครคอร์สเรียน ฿159 (ได้ครบคอร์ส 22 บท + แถมฟรี 2 เครื่องมือ AI มูลค่า ฿598)',
+      `🎁 พิเศษ! เครื่องมือนี้แถมฟรีเมื่อสมัครคอร์สเรียน ฿159 (ได้ครบคอร์ส ${COURSE_LESSON_COUNT} บท + แถมฟรี 2 เครื่องมือ AI มูลค่า ฿598)`,
     toolName: 'PUPPAP AI UGC Product',
     defaultPrice: '299',
     items: UGC_PRODUCT_SHOWCASE_ITEMS,
@@ -848,7 +849,7 @@ const SHOWCASE_META: Record<
     soundOnLabel: '🔊 แตะเปิดฟังเสียงนางแบบรีวิวชุดไทย',
     recipeTitle: 'สูตรสตูดิโอแฟชั่น AI ที่ใช้ในคลิปนี้',
     ctaHeadline:
-      '🎁 พิเศษ! เครื่องมือนี้แถมฟรีเมื่อสมัครคอร์สเรียน ฿159 (ได้ครบคอร์ส 22 บท + แถมฟรี 2 เครื่องมือ AI มูลค่า ฿598)',
+      `🎁 พิเศษ! เครื่องมือนี้แถมฟรีเมื่อสมัครคอร์สเรียน ฿159 (ได้ครบคอร์ส ${COURSE_LESSON_COUNT} บท + แถมฟรี 2 เครื่องมือ AI มูลค่า ฿598)`,
     toolName: 'PUP PAP Fashion Studio',
     defaultPrice: '299',
     items: FASHION_STUDIO_SHOWCASE_ITEMS,

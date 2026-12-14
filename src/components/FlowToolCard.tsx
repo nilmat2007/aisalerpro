@@ -52,7 +52,7 @@ export default function FlowToolCard({
         return { label: 'PUP Starter', color: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30' };
       case 'pro':
       default:
-        return { label: 'PUP Pro', color: 'bg-[var(--accent-dim)] text-[var(--accent)] border-[var(--border-accent)]' };
+        return { label: 'PUP Pro', color: 'bg-[var(--accent-dim)] text-[var(--accent-text)] border-[var(--border-accent)]' };
     }
   };
 
@@ -113,7 +113,7 @@ export default function FlowToolCard({
                 <polyline points="20 6 9 17 4 12" />
               </svg>
             ) : (
-              <svg className="w-3 h-3 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <svg className="w-3 h-3 text-[var(--accent-text)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                 <path d="M7 11V7a5 5 0 0 1 10 0v4" />
               </svg>
@@ -171,7 +171,7 @@ export default function FlowToolCard({
               <h3 className="text-base font-bold text-[var(--text-primary)] truncate" title={tool.name}>
                 {tool.name}
               </h3>
-              <span className="px-2 py-0.5 rounded-md bg-[var(--bg-deep)] border border-[var(--border-light)] text-xs font-mono font-bold text-[var(--accent)] shrink-0">
+              <span className="px-2 py-0.5 rounded-md bg-[var(--bg-deep)] border border-[var(--border-light)] text-xs font-mono font-bold text-[var(--accent-text)] shrink-0">
                 {version}
               </span>
             </div>
@@ -240,7 +240,7 @@ export default function FlowToolCard({
                 key={i}
                 className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--bg-deep)] border border-[var(--border-light)] text-xs font-medium text-[var(--text-secondary)]"
               >
-                <span className="text-[var(--accent)] font-bold">#</span>
+                <span className="text-[var(--accent-text)] font-bold">#</span>
                 {tag}
               </span>
             ))}
@@ -275,7 +275,7 @@ export default function FlowToolCard({
               </div>
 
               <div className="text-right">
-                <div className="text-xl sm:text-2xl font-black text-[var(--accent)] leading-none">
+                <div className="text-xl sm:text-2xl font-black text-[var(--accent-text)] leading-none">
                   ฿{priceInfo.formattedPrice}
                 </div>
                 <span className="text-[10px] font-bold text-[var(--text-muted)]">

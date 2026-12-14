@@ -12,6 +12,7 @@ import ToolDemoWalkthroughVideo, {
   hasToolDemoWalkthrough,
 } from '@/components/ToolDemoWalkthroughVideo';
 import { getPriceInfo } from '@/lib/price-utils';
+import { COURSE_LESSON_COUNT } from '@/lib/all-in-one-pricing';
 import { getToolFlowLink, getToolTutorialEmbedUrl } from '@/lib/sanitize-tool';
 
 function parseStructuredDescription(rawDescription?: string | null): {
@@ -414,7 +415,7 @@ export default function ToolGuideClient({
                   <span className="text-sm sm:text-base text-[var(--text-muted)] line-through font-semibold">
                     ราคาปกติ ฿{priceInfo.formattedOriginal}
                   </span>
-                  <span className="text-3xl sm:text-4xl font-black text-[var(--accent)] leading-none">
+                  <span className="text-3xl sm:text-4xl font-black text-[var(--accent-text)] leading-none">
                     ฿{priceInfo.formattedPrice}
                   </span>
                   <span className="text-sm font-bold text-[var(--text-secondary)]">
@@ -443,10 +444,10 @@ export default function ToolGuideClient({
                   <div className="mt-3 p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-left space-y-1.5">
                     <div className="text-xs sm:text-sm font-black text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
                       <span>🎁</span>
-                      <span>โปรโมชันสุดคุ้ม! สมัครคอร์สเรียนเพียง ฿159 ได้ครบคอร์ส 22 บท + แถมฟรี 2 เครื่องมือ AI มูลค่ารวม ฿598 (แยกซื้อชิ้นละ ฿299)</span>
+                      <span>โปรโมชันสุดคุ้ม! สมัครคอร์สเรียนเพียง ฿159 ได้ครบคอร์ส {COURSE_LESSON_COUNT} บท + แถมฟรี 2 เครื่องมือ AI มูลค่ารวม ฿598 (แยกซื้อชิ้นละ ฿299)</span>
                     </div>
                     <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                      ไม่ว่าคุณจะกดซื้อเครื่องมือนี้ ฿299 หรือสมัครคอร์สเรียน <strong>ปั้นนายหน้า TikTok ด้วย AI (฿159)</strong> ระบบจะปลดล็อกให้ครบทั้ง <strong>คอร์สเรียน 22 บท + PUP PAP Fashion Studio + PUPPAP AI UGC Product</strong> พร้อมกันทันที!
+                      ไม่ว่าคุณจะกดซื้อเครื่องมือนี้ ฿299 หรือสมัครคอร์สเรียน <strong>ปั้นนายหน้า TikTok ด้วย AI (฿159)</strong> ระบบจะปลดล็อกให้ครบทั้ง <strong>คอร์สเรียน {COURSE_LESSON_COUNT} บท + PUP PAP Fashion Studio + PUPPAP AI UGC Product</strong> พร้อมกันทันที!
                     </p>
                   </div>
                 )}
@@ -634,7 +635,7 @@ export default function ToolGuideClient({
                       คลิปสอนใช้งานสำหรับสมาชิกที่ปลดล็อกเครื่องมือแล้ว
                     </h3>
                     <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
-                      ปลดล็อกเครื่องมือนี้เพียง ฿{priceInfo.formattedPrice} (แถมฟรีคอร์สเรียน 22 บท + เครื่องมือ AI ครบ 3 รายการ) เพื่อรับชมคลิปสอนแบบจับมือทำและเปิดใช้งานเครื่องมือได้ทันทีครับ
+                      ปลดล็อกเครื่องมือนี้เพียง ฿{priceInfo.formattedPrice} (แถมฟรีคอร์สเรียน {COURSE_LESSON_COUNT} บท + เครื่องมือ AI ครบ 3 รายการ) เพื่อรับชมคลิปสอนแบบจับมือทำและเปิดใช้งานเครื่องมือได้ทันทีครับ
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                       <Link

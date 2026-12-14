@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { supabase as supabaseAdmin } from '@/lib/supabase'
 import { redirect } from 'next/navigation'
@@ -17,6 +18,55 @@ import { getToolBySlug, getAllPublicToolsForShowcase } from '@/lib/tool-queries'
 import { getSanitizedGuideSections } from '@/lib/guide-data'
 
 export const dynamic = 'force-dynamic'
+
+function summarizeMetaDescription(raw?: string | null, fallbackName?: string): string {
+  const cleaned = String(raw || '')
+    .replace(/\r?\n/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!cleaned) {
+    return `${fallbackName || 'เครื่องมือ AI'} — ใช้งานบน Google Flow พร้อมคู่มือทีละขั้นตอนและอัปเดตฟรีตลอดชีพจาก PUP PAP AI`
+  }
+  return cleaned.length > 158 ? `${cleaned.slice(0, 155)}...` : cleaned
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await params
+  const tool = await getToolBySlug(slug)
+
+  if (!tool) {
+    const title = 'เครื่องมือ AI | PUP PAP AI'
+    const description = 'รายละเอียดและคู่มือการใช้งานเครื่องมือ AI จาก PUP PAP AI'
+    return {
+      title,
+      description,
+      openGraph: { title, description, type: 'website', url: `/tool/${slug}` },
+    }
+  }
+
+  const title = `${tool.name} | PUP PAP AI`
+  const description = summarizeMetaDescription(tool.description, tool.name)
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+      url: `/tool/${tool.slug}`,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+    },
+  }
+}
 
 export default async function ToolPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params

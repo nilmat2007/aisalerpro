@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { preload } from 'react-dom'
 import { createClient } from '@/lib/supabase/server'
 import { supabase as supabaseAdmin } from '@/lib/supabase'
@@ -14,9 +15,35 @@ import {
   attemptCourseBundleHeal,
   getCourseBundleToolIds,
 } from '@/lib/course-bundle'
-import { getAllPublicToolsForShowcase } from '@/lib/tool-queries'
+import { getToolBySlug, getAllPublicToolsForShowcase } from '@/lib/tool-queries'
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(props: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await props.params
+  const resolvedSlug = slug === '-799-ai-' ? ALL_IN_ONE_SLUG : slug
+  const tool = await getToolBySlug(resolvedSlug)
+  const itemLabel = tool?.name || 'แพ็กเกจ PUP PAP AI'
+  const title = `ชำระเงิน ${itemLabel} | PUP PAP AI`
+  const description = `ชำระเงินผ่าน PromptPay QR ล็อกยอดอัตโนมัติสำหรับ ${itemLabel} — เปิดสิทธิ์ใช้งานทันทีหลังตรวจสอบสลิป`
+
+  return {
+    title,
+    description,
+    robots: {
+      index: false,
+      follow: false,
+    },
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+      url: `/checkout/${resolvedSlug}`,
+    },
+  }
+}
 
 export default async function CheckoutPage(props: { params: Promise<{ slug: string }> }) {
   const { slug } = await props.params
@@ -25,17 +52,13 @@ export default async function CheckoutPage(props: { params: Promise<{ slug: stri
   }
 
   const supabase = await createClient()
-  const [{ data: { user } }, initialToolRes, allTools] = await Promise.all([
+  const [{ data: { user } }, initialTool, allTools] = await Promise.all([
     supabase.auth.getUser(),
-    supabaseAdmin
-      .from('tools')
-      .select(PUBLIC_TOOL_SELECT_COLUMNS)
-      .eq('slug', slug)
-      .maybeSingle(),
+    getToolBySlug(slug),
     getAllPublicToolsForShowcase(),
   ])
   const isGuest = !user
-  let tool = initialToolRes.data
+  let tool = initialTool
 
   if (!tool && slug === ALL_IN_ONE_SLUG) {
     const { data: fallbackBundle } = await supabaseAdmin

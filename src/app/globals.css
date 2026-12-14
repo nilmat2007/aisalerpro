@@ -21,6 +21,7 @@
   --text-secondary: #44403C;
   --text-muted: #57534E;
   --accent: #A82D24;
+  --accent-text: #A82D24;
   --accent-hover: #8F241C;
   --accent-dim: rgba(168, 45, 36, 0.12);
   --accent-ai: #A82D24;
@@ -56,6 +57,7 @@
   --text-secondary: #A1A1AA;
   --text-muted: #A1A1AA;
   --accent: #DC2626;
+  --accent-text: #F87171;
   --accent-hover: #B91C1C;
   --accent-dim: rgba(220, 38, 38, 0.2);
   --accent-ai: #DC2626;
@@ -116,7 +118,7 @@ h3,
 
 ::selection {
   background-color: var(--accent-dim);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 :focus-visible {
@@ -174,7 +176,7 @@ h3,
   font-weight: 800;
   letter-spacing: 0.5px;
   border: 1.5px solid var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-dim);
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
 }

@@ -233,7 +233,7 @@ describe('Lesson 21 ~1-Minute Preview Player & Psychological CRO Suite', () => {
       expect(highlightsSource).toContain('aria-expanded={isMobileExpanded}');
       expect(highlightsSource).toContain('aria-controls={listId}');
       expect(highlightsSource).toContain(
-        '🎬 ครบ 22 บทเรียนเต็ม • ♾️ ดูซ้ำได้ตลอดชีพ ไม่มีพื้นฐานก็เรียนตามได้ทันที'
+        '🎬 ครบ {COURSE_LESSON_COUNT} บทเรียนเต็ม • ♾️ ดูซ้ำได้ตลอดชีพ ไม่มีพื้นฐานก็เรียนตามได้ทันที'
       );
       expect(highlightsSource).toContain('puppap_vs_viewed');
       expect(highlightsSource).toContain('puppap_vs_expanded');

@@ -1,3 +1,5 @@
+import { COURSE_LESSON_COUNT } from '@/lib/all-in-one-pricing';
+
 export default function CoursesLoading() {
   return (
     <div className="min-h-screen text-[var(--text-primary)] flex flex-col">
@@ -17,9 +19,9 @@ export default function CoursesLoading() {
       {/* Hero Section Skeleton */}
       <section className="py-12 sm:py-16 px-4 sm:px-6 border-b border-[var(--border-light)]">
         <div className="max-w-3xl mx-auto text-center space-y-4 flex flex-col items-center">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--accent-dim)] border border-[var(--border-accent)] text-[var(--accent)] text-xs font-bold">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--accent-dim)] border border-[var(--border-accent)] text-[var(--accent-text)] text-xs font-bold">
             <span className="w-3.5 h-3.5 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
-            <span>กำลังโหลดข้อมูลคอร์สเรียน 22 บทเรียน...</span>
+            <span>กำลังโหลดข้อมูลคอร์สเรียน {COURSE_LESSON_COUNT} บทเรียน...</span>
           </div>
           <div className="w-3/4 max-w-lg h-10 puppap-skeleton" />
           <div className="w-full max-w-xl h-4 puppap-skeleton" />

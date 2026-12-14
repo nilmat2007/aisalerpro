@@ -138,9 +138,9 @@ export default function FlowToolsClient({
             />
             <div className="flex items-center gap-2 min-w-0">
               <span className="font-extrabold text-sm sm:text-lg tracking-tight text-[var(--text-primary)] whitespace-nowrap">
-                PUP PAP <span className="text-[var(--accent)]">AI</span>
+                PUP PAP <span className="text-[var(--accent-text)]">AI</span>
               </span>
-              <span className="hidden lg:inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--accent-dim)] text-[var(--accent)] border border-[var(--border-accent)] whitespace-nowrap">
+              <span className="hidden lg:inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--accent-dim)] text-[var(--accent-text)] border border-[var(--border-accent)] whitespace-nowrap">
                 FLOW TOOLS
               </span>
             </div>
@@ -149,13 +149,13 @@ export default function FlowToolsClient({
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <Link
               href="/"
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--accent)] bg-[var(--bg-deep)] border border-[var(--border-light)] transition-colors whitespace-nowrap"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--accent-text)] bg-[var(--bg-deep)] border border-[var(--border-light)] transition-colors whitespace-nowrap"
             >
               <span>🏠 หน้าหลัก</span>
             </Link>
             <Link
               href="/courses"
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--accent)] bg-[var(--bg-deep)] border border-[var(--border-light)] transition-colors whitespace-nowrap"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--accent-text)] bg-[var(--bg-deep)] border border-[var(--border-light)] transition-colors whitespace-nowrap"
             >
               <span>🎓 คอร์สเรียน</span>
             </Link>
@@ -196,7 +196,7 @@ export default function FlowToolsClient({
           </Link>
           <Link
             href="/courses"
-            className="min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--accent)] bg-[var(--accent-dim)] border border-[var(--border-accent)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
+            className="min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--accent-text)] bg-[var(--accent-dim)] border border-[var(--border-accent)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
           >
             <span>🎓 คอร์สเรียน</span>
           </Link>
@@ -206,12 +206,12 @@ export default function FlowToolsClient({
       {/* Hero Header Section */}
       <section className="relative py-12 sm:py-16 px-4 sm:px-6 overflow-hidden border-b border-[var(--border-light)] bg-gradient-to-b from-[var(--bg-secondary)]/50 to-[var(--bg-primary)]">
         <div className="max-w-4xl mx-auto text-center relative z-10">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--accent)] mb-2">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--accent-text)] mb-2">
             ✨ เครื่องมือ Google Flow · คิดปุ๊บ คลิปปั๊บ
           </p>
 
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-[var(--text-primary)] leading-tight mb-4">
-            เครื่องมือ Flow พร้อมใช้ <span className="text-[var(--accent)]">{activeFlowTools.length}</span> ตัว
+            เครื่องมือ Flow พร้อมใช้ <span className="text-[var(--accent-text)]">{activeFlowTools.length}</span> ตัว
           </h1>
 
           <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-2xl mx-auto mb-6 leading-relaxed">

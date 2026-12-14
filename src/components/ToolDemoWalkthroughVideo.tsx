@@ -241,7 +241,7 @@ export default function ToolDemoWalkthroughVideo({
         <div className="px-4 py-3.5 sm:px-6 bg-[var(--bg-deep)] border-t border-[var(--border-light)] flex flex-col sm:flex-row items-center justify-between gap-3">
           <a
             href="#tool-output-showcase"
-            className="text-xs sm:text-sm font-bold text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors inline-flex items-center gap-1.5"
+            className="text-xs sm:text-sm font-bold text-[var(--text-secondary)] hover:text-[var(--accent-text)] transition-colors inline-flex items-center gap-1.5"
           >
             <span>↓</span>
             <span>{config.scrollHintText}</span>

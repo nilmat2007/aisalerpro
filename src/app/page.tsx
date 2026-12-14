@@ -21,6 +21,7 @@ import {
   type Tool,
 } from '@/lib/sanitize-tool'
 import {
+  COURSE_LESSON_COUNT,
   resolveUserBundleAccess,
   attemptCourseBundleHeal,
 } from '@/lib/course-bundle'
@@ -83,13 +84,13 @@ export default async function HomePage() {
               <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                 <Link 
                   href="/courses" 
-                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--accent)] bg-[var(--bg-deep)] border border-[var(--border-light)] hover:scale-105 transition-transform whitespace-nowrap"
+                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--accent-text)] bg-[var(--bg-deep)] border border-[var(--border-light)] hover:scale-105 transition-transform whitespace-nowrap"
                 >
                   <span>🎓 คอร์สเรียน</span>
                 </Link>
                 <Link 
                   href="/flow-tools" 
-                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--accent)] bg-[var(--accent-dim)] border border-[var(--border-accent)] hover:scale-105 transition-transform whitespace-nowrap"
+                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--accent-text)] bg-[var(--accent-dim)] border border-[var(--border-accent)] hover:scale-105 transition-transform whitespace-nowrap"
                 >
                   <span>✨ แคตตาล็อก Flow</span>
                 </Link>
@@ -119,7 +120,7 @@ export default async function HomePage() {
             </Link>
             <Link 
               href="/flow-tools" 
-              className="min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--accent)] bg-[var(--accent-dim)] border border-[var(--border-accent)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
+              className="min-h-[38px] flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold text-[var(--accent-text)] bg-[var(--accent-dim)] border border-[var(--border-accent)] shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
             >
               <span>✨ แคตตาล็อก Flow</span>
             </Link>
@@ -146,7 +147,7 @@ export default async function HomePage() {
               {settings?.site_name || 'PUP PAP AI'}
             </span>
             <br/>
-            <span className="text-lg md:text-2xl text-[var(--accent)] font-bold tracking-normal block mt-1.5">
+            <span className="text-lg md:text-2xl text-[var(--accent-text)] font-bold tracking-normal block mt-1.5">
               {settings?.tagline || 'คิดปุ๊บ คลิปปั๊บ ขายได้ทุกแพลตฟอร์ม'}
             </span>
           </h1>
@@ -192,7 +193,7 @@ export default async function HomePage() {
         {/* Featured Course Card with Full Poster + Giant Price + Animated Psychological CTA + Lesson 21 Preview */}
         <div className="max-w-6xl w-full mx-auto px-4 mb-10 space-y-6">
           <div className="puppap-card p-5 sm:p-8 border-2 border-[var(--border-accent)] bg-gradient-to-br from-[var(--bg-card)] via-[var(--bg-deep)] to-[var(--bg-card)] shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
-            {/* ซ้าย (หรือด้านบนบนมือถือ): วิดีโอแนะนำคอร์สแนวตั้ง 9:16 (22 วิ) + ปุ่มซูมดูโปสเตอร์ 22 บทเรียน */}
+            {/* ซ้าย (หรือด้านบนบนมือถือ): วิดีโอแนะนำคอร์สแนวตั้ง 9:16 (22 วิ) + ปุ่มซูมดูโปสเตอร์ {COURSE_LESSON_COUNT} บทเรียน */}
             <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none">
               <CourseHeroVideo
                 pageContext="home"
@@ -212,7 +213,7 @@ export default async function HomePage() {
                     🔥 ราคาเปิดตัว ฿{coursePrice.formattedPrice}
                   </span>
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
-                    💡 ซื้อครั้งเดียวเรียนได้ตลอดชีพ (22 บทเรียน)
+                    💡 ซื้อครั้งเดียวเรียนได้ตลอดชีพ ({COURSE_LESSON_COUNT} บทเรียน)
                   </span>
                 </div>
 
@@ -221,7 +222,7 @@ export default async function HomePage() {
                 </h2>
 
                 <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-                  คู่มือสร้างรายได้แบบจับมือทำ 22 บทเรียนเต็ม วิดีโอแนวนอน 16:9 คมชัด เรียนได้ทุกเพศทุกวัย แม้ไม่เก่งคอมพิวเตอร์ ทำตามได้บนมือถือเครื่องเดียว
+                  คู่มือสร้างรายได้แบบจับมือทำ {COURSE_LESSON_COUNT} บทเรียนเต็ม วิดีโอแนวนอน 16:9 คมชัด เรียนได้ทุกเพศทุกวัย แม้ไม่เก่งคอมพิวเตอร์ ทำตามได้บนมือถือเครื่องเดียว
                 </p>
 
                 {/* Core 8 Outcome-Focused Learning Highlights + “มือใหม่ก็ทำได้บนมือถือเครื่องเดียว” */}
@@ -233,7 +234,7 @@ export default async function HomePage() {
                 <div className="p-4 sm:p-5 rounded-2xl bg-[var(--bg-primary)] border-2 border-[var(--border-accent)] text-center shadow-md relative overflow-hidden">
                   <div className="flex items-center justify-center gap-2.5 flex-wrap">
                     <span className="text-xs sm:text-sm text-[var(--text-secondary)] font-extrabold">
-                      🎁 แถมฟรี 2 เครื่องมือ AI (แยกซื้อชิ้นละ ฿299)
+                      🎁 แถมฟรี 2 เครื่องมือ AI มูลค่ารวม ฿598 (แยกซื้อชิ้นละ ฿299)
                     </span>
                     <span className="px-3 py-0.5 rounded-full bg-rose-600 text-white text-xs sm:text-sm font-black puppap-badge-flash">
                       🔥 ลดพิเศษจากปกติ ฿{coursePrice.formattedOriginal} (ประหยัด ฿{coursePrice.savingsFormatted})
@@ -247,7 +248,7 @@ export default async function HomePage() {
                     <span className="text-xs sm:text-sm font-bold text-[var(--text-secondary)]">
                       เหลือเพียง
                     </span>
-                    <span className="text-5xl sm:text-6xl font-black text-[var(--accent)] tracking-tight leading-none puppap-price-hero">
+                    <span className="text-5xl sm:text-6xl font-black text-[var(--accent-text)] tracking-tight leading-none puppap-price-hero">
                       ฿{coursePrice.formattedPrice}
                     </span>
                     <span className="text-base sm:text-lg font-extrabold text-[var(--text-secondary)]">
@@ -275,8 +276,8 @@ export default async function HomePage() {
                     href="/courses#curriculum" 
                     className="sm:flex-1 min-h-[42px] sm:min-h-[64px] py-2.5 px-4 rounded-2xl border-2 border-[var(--border-accent)] bg-transparent hover:bg-[var(--accent-dim)] text-[var(--text-primary)] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
                   >
-                    <span>📑 ดูสารบัญ 22 บท</span>
-                    <span className="text-[var(--accent)]">→</span>
+                    <span>📑 ดูสารบัญ {COURSE_LESSON_COUNT} บท</span>
+                    <span className="text-[var(--accent-text)]">→</span>
                   </Link>
                 </div>
 
@@ -314,7 +315,7 @@ export default async function HomePage() {
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
               <h2 className="text-2xl font-bold flex items-center gap-2.5 text-[var(--text-primary)]">
-                <span className="text-[var(--accent)]">❖</span> เครื่องมือ Flow พร้อมใช้งาน
+                <span className="text-[var(--accent-text)]">❖</span> เครื่องมือ Flow พร้อมใช้งาน
               </h2>
               <p className="text-sm text-[var(--text-secondary)] mt-1">
                 สำหรับลูกค้าที่ซื้อแล้ว กดปุ่ม &quot;เข้าสู่ระบบเพื่อใช้งาน&quot; เพื่อเปิดเครื่องมือของคุณได้ทันที
@@ -322,7 +323,7 @@ export default async function HomePage() {
             </div>
             <Link 
               href="/flow-tools" 
-              className="text-xs text-[var(--accent)] hover:underline font-bold flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--accent-dim)] border border-[var(--border-accent)]"
+              className="text-xs text-[var(--accent-text)] hover:underline font-bold flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--accent-dim)] border border-[var(--border-accent)]"
             >
               <span>เปิดดูมุมมองแยกหมวดหมู่</span>
               <span>→</span>

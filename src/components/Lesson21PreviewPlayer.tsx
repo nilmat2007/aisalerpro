@@ -6,6 +6,7 @@ import {
   getPreviewAbVariant,
   trackPreviewEvent,
 } from '@/lib/meta-pixel';
+import { COURSE_LESSON_COUNT } from '@/lib/all-in-one-pricing';
 
 interface Lesson21PreviewPlayerProps {
   hasAccess?: boolean;
@@ -445,7 +446,7 @@ export default function Lesson21PreviewPlayer({
             <span className="px-3 py-0.5 rounded-full bg-rose-600 text-white text-xs font-black puppap-badge-flash">
               🎬 ตัวอย่างการสอนจริง • บทที่ 21 (ดูฟรี 1 นาทีแรก)
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-dim)] text-[var(--accent)] border border-[var(--border-accent)] text-xs font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-dim)] text-[var(--accent-text)] border border-[var(--border-accent)] text-xs font-bold">
               📋 แจกฟรี {promptCount} Prompt พร้อมตัวแปรในบทนี้
             </span>
           </div>
@@ -588,7 +589,7 @@ export default function Lesson21PreviewPlayer({
                 onClick={handleCurriculumClick}
                 className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs sm:text-sm font-bold"
               >
-                📑 เลื่อนดูสารบัญทั้ง 22 บทเรียน ↓
+                📑 เลื่อนดูสารบัญทั้ง {COURSE_LESSON_COUNT} บทเรียน ↓
               </a>
             </div>
           </div>
@@ -613,7 +614,7 @@ export default function Lesson21PreviewPlayer({
               <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
                 {hasAccess
                   ? 'กดปุ่มด้านล่างเพื่อเข้าสู่ห้องเรียนและคัดลอกคำสั่งสำเร็จรูปไปทำตามบนมือถือได้ทันที'
-                  : 'ปลดล็อกดูต่อจนจบครบทั้ง 22 บทเรียนตลอดชีพ + รับฟรี 2 เครื่องมือ AI Flow Tools (มูลค่ารวม ฿598)'}
+                  : `ปลดล็อกดูต่อจนจบครบทั้ง ${COURSE_LESSON_COUNT} บทเรียนตลอดชีพ + รับฟรี 2 เครื่องมือ AI Flow Tools (มูลค่ารวม ฿598)`}
               </p>
 
               <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
@@ -645,7 +646,7 @@ export default function Lesson21PreviewPlayer({
                   onClick={handleCurriculumClick}
                   className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5"
                 >
-                  <span>📑 ดูสารบัญ 22 บท</span>
+                  <span>📑 ดูสารบัญ {COURSE_LESSON_COUNT} บท</span>
                 </a>
               </div>
 
@@ -735,7 +736,7 @@ export default function Lesson21PreviewPlayer({
             </span>
           ) : (
             <span className="text-[var(--text-secondary)]">
-              💡 <strong className="text-[var(--text-primary)]">ราคาเปิดตัว ฿{priceFormatted}</strong> (เรียนครบ 22 บทตลอดชีพ + แถมฟรี 2 เครื่องมือ AI มูลค่ารวม ฿598)
+              💡 <strong className="text-[var(--text-primary)]">ราคาเปิดตัว ฿{priceFormatted}</strong> (เรียนครบ {COURSE_LESSON_COUNT} บทตลอดชีพ + แถมฟรี 2 เครื่องมือ AI มูลค่ารวม ฿598)
             </span>
           )}
         </div>
@@ -775,7 +776,7 @@ export default function Lesson21PreviewPlayer({
             onClick={handleCurriculumClick}
             className="min-h-[40px] sm:min-h-[44px] px-4 py-2 rounded-xl bg-transparent hover:bg-[var(--accent-dim)] text-[var(--text-primary)] border-[1.5px] border-[var(--border)] text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
           >
-            <span>📑 ดูสารบัญทั้ง 22 บทเรียน ↓</span>
+            <span>📑 ดูสารบัญทั้ง {COURSE_LESSON_COUNT} บทเรียน ↓</span>
           </a>
         </div>
       </div>

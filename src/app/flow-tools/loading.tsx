@@ -12,7 +12,7 @@ export default function FlowToolsLoading() {
       </header>
 
       <section className="py-12 px-4 sm:px-6 border-b border-[var(--border-light)] text-center space-y-4 flex flex-col items-center">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--accent-dim)] border border-[var(--border-accent)] text-[var(--accent)] text-xs font-bold">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--accent-dim)] border border-[var(--border-accent)] text-[var(--accent-text)] text-xs font-bold">
           <span className="w-3.5 h-3.5 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
           <span>กำลังเปิดคลังเครื่องมือ Google Flow...</span>
         </div>

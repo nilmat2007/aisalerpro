@@ -37,7 +37,7 @@ export default function PdpaConsentBanner() {
             เว็บใช้คุกกี้เพื่อพัฒนาประสบการณ์และวัดผลตาม PDPA{' '}
             <Link
               href="/privacy"
-              className="text-[var(--accent)] font-bold underline hover:opacity-80 whitespace-nowrap"
+              className="text-[var(--accent-text)] font-bold underline hover:opacity-80 whitespace-nowrap"
             >
               นโยบายความเป็นส่วนตัว
             </Link>

@@ -1,5 +1,7 @@
 import { getPriceInfo } from '@/lib/price-utils';
 
+export const COURSE_LESSON_COUNT = 23 as const;
+
 export const COURSE_BUNDLE_SLUGS = [
   'tiktok-ai-affiliate',
   'puppap-fashion-studio',
@@ -113,7 +115,7 @@ export interface AllInOnePricingSummary {
 }
 
 const SHORT_TITLE_MAP: Record<string, string> = {
-  'tiktok-ai-affiliate': 'คอร์สเรียน 22 บท',
+  'tiktok-ai-affiliate': `คอร์สเรียน ${COURSE_LESSON_COUNT} บท`,
   'ugc-batch': 'คลิปรีวิวขายดุ',
   'ai-content-factory': 'โรงงานผลิตคลิป',
   'puppap-fashion-studio': 'แฟชั่น & นายแบบ',
@@ -136,7 +138,7 @@ export const DEFAULT_SHOWCASE_TOOLS: any[] = [
   {
     id: 'default-course',
     slug: 'tiktok-ai-affiliate',
-    name: 'คอร์สนายหน้า TikTok ด้วย AI ปักตะกร้า (22 บทเรียน)',
+    name: `คอร์สนายหน้า TikTok ด้วย AI ปักตะกร้า (${COURSE_LESSON_COUNT} บทเรียน)`,
     icon: '🎓',
     poster_url: '/images/poster-course-tiktok-ai.jpg',
     logo_url: '/images/poster-course-tiktok-ai.jpg',
