@@ -41,7 +41,7 @@ function loadEnv() {
 export const TARGET_SLUG = 'puppap-drama';
 export const PRIVATE_BUCKET = 'member-tutorials';
 export const ROLLBACK_DIR = path.resolve(process.cwd(), 'scripts/migrations/rollback');
-export const ROLLBACK_FILE = path.join(ROLLBACK_DIR, 'puppap-drama-member-tutorials-before.json');
+export const ROLLBACK_FILE = path.join(ROLLBACK_DIR, 'puppap-drama-member-tutorials-v2-before.json');
 
 export const MEMBER_TUTORIAL_VIDEOS = [
   {
@@ -63,6 +63,16 @@ export const MEMBER_TUTORIAL_VIDEOS = [
     storage_path: 'puppap-drama/tutorial-2-720p.mp4',
     poster_path: 'puppap-drama/tutorial-2-poster.webp',
     duration_label: '4:24 นาที · HD 16:9',
+  },
+  {
+    id: 'puppap-drama-tutorial-3',
+    title: 'คลิปที่ 3: วิธีสร้างภาพปก / โปสเตอร์ละครสั้นให้ดึงดูดสายตา (Cover Poster)',
+    description:
+      'สอนวิธีสร้างภาพปกและโปสเตอร์ละครสั้นแนวตั้งให้สวยสะดุดตา พร้อมใช้ตั้งปกคลิปเพิ่มยอดวิว',
+    storage_bucket: PRIVATE_BUCKET,
+    storage_path: 'puppap-drama/tutorial-3-720p.mp4',
+    poster_path: 'puppap-drama/tutorial-3-poster.webp',
+    duration_label: '1:52 นาที · HD 16:9',
   },
 ];
 

@@ -250,7 +250,16 @@ describe('Tool Embedded Video Player & Under-Video Guide Security Tests', () => 
             storage_bucket: 'member-tutorials',
             storage_path: 'puppap-drama/tutorial-2-720p.mp4',
             poster_path: 'puppap-drama/tutorial-2-poster.webp',
-            duration_label: '7:30 นาที · HD 16:9',
+            duration_label: '4:24 นาที · HD 16:9',
+          },
+          {
+            id: 'puppap-drama-tutorial-3',
+            title: 'คลิปที่ 3: สร้างภาพปก Cover Poster',
+            description: 'สร้างโปสเตอร์ละครสั้น',
+            storage_bucket: 'member-tutorials',
+            storage_path: 'puppap-drama/tutorial-3-720p.mp4',
+            poster_path: 'puppap-drama/tutorial-3-poster.webp',
+            duration_label: '1:52 นาที · HD 16:9',
           },
         ],
       },
@@ -263,7 +272,7 @@ describe('Tool Embedded Video Player & Under-Video Guide Security Tests', () => 
     });
 
     const guestList = (guestSanitized.features as any)?.tutorial_videos;
-    expect(guestList).toHaveLength(2);
+    expect(guestList).toHaveLength(3);
     expect(guestList[0]).toEqual({
       id: 'puppap-drama-tutorial-1',
       title: 'คลิปที่ 1: Unique Face',
@@ -275,7 +284,9 @@ describe('Tool Embedded Video Player & Under-Video Guide Security Tests', () => 
     expect(guestJson).not.toContain('member-tutorials');
     expect(guestJson).not.toContain('tutorial-1-720p.mp4');
     expect(guestJson).not.toContain('tutorial-2-720p.mp4');
+    expect(guestJson).not.toContain('tutorial-3-720p.mp4');
     expect(guestJson).not.toContain('tutorial-1-poster.webp');
+    expect(guestJson).not.toContain('tutorial-3-poster.webp');
 
     // Admin save payload that holds sanitized summaries or omits tutorial_videos MUST preserve real storage_path
     const mergedFromSanitized = mergePreservedSensitiveToolFields(mockDramaWithPrivateTutorials, {
@@ -292,14 +303,17 @@ describe('Tool Embedded Video Player & Under-Video Guide Security Tests', () => 
     expect(mergedFromSanitized.features.tutorial_videos[1].poster_path).toBe(
       'puppap-drama/tutorial-2-poster.webp'
     );
+    expect(mergedFromSanitized.features.tutorial_videos[2].storage_path).toBe(
+      'puppap-drama/tutorial-3-720p.mp4'
+    );
 
     const mergedWithoutField = mergePreservedSensitiveToolFields(mockDramaWithPrivateTutorials, {
       name: 'PUP PAP DRAMA Updated 2',
       features: { category: 'film' },
     });
-    expect(mergedWithoutField.features.tutorial_videos).toHaveLength(2);
-    expect(mergedWithoutField.features.tutorial_videos[1].storage_path).toBe(
-      'puppap-drama/tutorial-2-720p.mp4'
+    expect(mergedWithoutField.features.tutorial_videos).toHaveLength(3);
+    expect(mergedWithoutField.features.tutorial_videos[2].storage_path).toBe(
+      'puppap-drama/tutorial-3-720p.mp4'
     );
   });
 
@@ -317,5 +331,6 @@ describe('Tool Embedded Video Player & Under-Video Guide Security Tests', () => 
     expect(memberPlayerCode).not.toContain('drive.google.com');
     expect(memberPlayerCode).not.toContain('1Z7-k2xnsBxD3wixqqc0AocyAuY8CqqP7');
     expect(memberPlayerCode).not.toContain('1NYzWLWTDkorPKNFbDMe1Q06a1paLJfOt');
+    expect(memberPlayerCode).not.toContain('1Jgtt1WTtro7jKd94JLsjHgm_Jtp73Z8H');
   });
 });

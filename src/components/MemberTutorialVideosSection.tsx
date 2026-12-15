@@ -401,10 +401,15 @@ export default function MemberTutorialVideosSection({
         <div
           role="tablist"
           aria-label="เลือกตอนคลิปสอนใช้งาน"
-          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+          className={
+            videos.length >= 3
+              ? 'flex flex-col gap-2.5'
+              : 'grid grid-cols-1 sm:grid-cols-2 gap-2.5'
+          }
         >
           {videos.map((video, idx) => {
             const isActive = idx === safeIndex;
+            const isVerticalList = videos.length >= 3;
             return (
               <button
                 key={video.id}
@@ -413,14 +418,14 @@ export default function MemberTutorialVideosSection({
                 aria-selected={isActive}
                 data-testid={`member-tutorial-tab-${idx + 1}`}
                 onClick={() => handleSelectEpisode(idx, hasActivated)}
-                className={`min-h-[56px] w-full text-left rounded-2xl px-4 py-3 border transition-all cursor-pointer flex items-start gap-3 ${
+                className={`min-h-[56px] w-full text-left rounded-2xl px-4 py-3 border transition-all cursor-pointer flex items-start sm:items-center gap-3 ${
                   isActive
                     ? 'bg-emerald-500/15 border-emerald-400 text-white shadow-md'
                     : 'bg-stone-950/80 border-slate-700/80 text-slate-300 hover:border-slate-500 hover:text-white'
                 }`}
               >
                 <span
-                  className={`w-7 h-7 rounded-xl text-xs font-black flex items-center justify-center shrink-0 mt-0.5 ${
+                  className={`w-7 h-7 rounded-xl text-xs font-black flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 ${
                     isActive
                       ? 'bg-emerald-400 text-stone-950'
                       : 'bg-slate-800 text-slate-300'
@@ -428,11 +433,21 @@ export default function MemberTutorialVideosSection({
                 >
                   {idx + 1}
                 </span>
-                <span className="min-w-0 flex-1">
+                <span
+                  className={`min-w-0 flex-1 ${
+                    isVerticalList
+                      ? 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3'
+                      : ''
+                  }`}
+                >
                   <span className="block text-xs sm:text-sm font-bold leading-snug">
                     {video.title}
                   </span>
-                  <span className="mt-1 flex items-center gap-2 flex-wrap text-[11px]">
+                  <span
+                    className={`flex items-center gap-2 flex-wrap text-[11px] shrink-0 ${
+                      isVerticalList ? '' : 'mt-1'
+                    }`}
+                  >
                     {video.durationLabel && (
                       <span className="text-slate-400 font-medium">{video.durationLabel}</span>
                     )}

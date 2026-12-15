@@ -74,12 +74,13 @@ npm run build           # Next.js production build
   - เชื่อม Mutual Exclusion (`puppap-media-active`) หยุดเสียงสลับกับวิดีโอตัวอย่างละคร 8 แนวด้านล่างอัตโนมัติ
   - ตรวจรับจริงด้วย Playwright `390×844` (light & dark, ก่อน/หลังแตะเล่น) และตรวจยืนยันบน Production เรียบร้อย
 
-### 2.4 เพิ่มวิดีโอสอนใช้งาน PUP PAP DRAMA 2 คลิป (เฉพาะสมาชิกที่ปลดล็อก — Private Storage + Signed URL)
-- แปลง 2 คลิปสอนใช้งานเป็น **720p H.264 Fast-Start MP4** + ภาพปก 16:9 WebP และอัปโหลดขึ้น **Private Supabase Storage Bucket (`member-tutorials`, `public: false`)**:
+### 2.4 เพิ่มวิดีโอสอนใช้งาน PUP PAP DRAMA 3 คลิป (เฉพาะสมาชิกที่ปลดล็อก — Private Storage + Signed URL)
+- แปลง 3 คลิปสอนใช้งานเป็น **720p H.264 Fast-Start MP4** + ภาพปก 16:9 WebP และอัปโหลดขึ้น **Private Supabase Storage Bucket (`member-tutorials`, `public: false`)**:
   - คลิปที่ 1 (`2:02 นาที · HD 16:9`, 9.22 MB): *"คลิปที่ 1: วิธีสร้างและล็อกหน้าตัวละครให้เป็นเอกลักษณ์ ไม่หน้าเหมือนกัน (Unique Face)"* (`puppap-drama/tutorial-1-720p.mp4`)
   - คลิปที่ 2 (`4:24 นาที · HD 16:9`, 17.64 MB): *"คลิปที่ 2: สอนสร้างละครสั้น AI เรื่องแรกจนจบครบทุกขั้นตอน"* (`puppap-drama/tutorial-2-720p.mp4`)
+  - คลิปที่ 3 (`1:52 นาที · HD 16:9`, 6.41 MB): *"คลิปที่ 3: วิธีสร้างภาพปก / โปสเตอร์ละครสั้นให้ดึงดูดสายตา (Cover Poster)"* (`puppap-drama/tutorial-3-720p.mp4`)
   - ยืนยันแล้วว่า Public URL ถูกบล็อก HTTP `400` และ Signed URL สตรีมแบบ HTTP `206 Partial Content` (`video/mp4`)
-- รัน DB Migration (`scripts/migrations/puppap-drama-member-tutorials.mjs --apply`) เพิ่ม `tools.features.tutorial_videos` บน `puppap-drama` (เก็บเฉพาะ path ใน Private Bucket ไม่มี Google Drive ID ในโค้ด/Git)
+- รัน DB Migration (`scripts/migrations/puppap-drama-member-tutorials.mjs --apply`) อัปเดต `tools.features.tutorial_videos` บน `puppap-drama` (เก็บเฉพาะ path ใน Private Bucket ไม่มี Google Drive ID ในโค้ด/Git)
 - เพิ่มระบบสิทธิ์และการออก Signed URL ฝั่ง Server:
   - `src/lib/tool-access.ts` (`resolveUserToolAccess`), `src/lib/member-tutorial-videos.ts` (`resolveMemberTutorialVideos` ออก Signed URL อายุ 1 ชม. ใน 1 roundtrip เฉพาะ `hasFullAccess === true`)
   - `src/lib/sanitize-tool.ts`: ตัด `storage_bucket`/`storage_path`/`poster_path`/`url` ออกจาก `features.tutorial_videos` เสมอ + ป้องกัน `/admin/tools` เขียนทับผ่าน `mergePreservedSensitiveToolFields()`
@@ -113,9 +114,9 @@ npm run build           # Next.js production build
 ## 4. งานที่ต้องทำต่อ (Next Tasks / Backlog)
 
 ### 4.1 ตรวจรับบนมือถือจริง (Priority สูงสุด — ทำได้เลยบน Production)
-- [ ] **ทดสอบคลิปสอนใช้งานเฉพาะสมาชิก 2 คลิปบน `/tool/puppap-drama` (ล็อกอินบัญชีที่มีสิทธิ์ vs Incognito)**:
-  - Guest/Incognito: เห็นกล่องล็อก 🔒 2 คลิป + ปุ่มสั่งซื้อ (ไม่มีวิดีโอเล่นได้)
-  - สมาชิกที่ปลดล็อกแล้ว: กดปุ่มทางลัด "🎬 ดูคลิปสอนใช้งาน (2 คลิป) ↓" → สลับดูคลิปที่ 1 & 2, กด "ขยายเต็มจอแนวนอน" บน iPhone, และทดสอบเสียงหยุดสลับกับคลิปสาธิต 6 นาทีด้านบน
+- [ ] **ทดสอบคลิปสอนใช้งานเฉพาะสมาชิก 3 คลิปบน `/tool/puppap-drama` (ล็อกอินบัญชีที่มีสิทธิ์ vs Incognito)**:
+  - Guest/Incognito: เห็นกล่องล็อก 🔒 3 คลิป + ปุ่มสั่งซื้อ (ไม่มีวิดีโอเล่นได้)
+  - สมาชิกที่ปลดล็อกแล้ว: กดปุ่มทางลัด "🎬 ดูคลิปสอนใช้งาน (3 คลิป) ↓" → สลับดูคลิปที่ 1 → 2 → 3, กด "ขยายเต็มจอแนวนอน" บน iPhone, และทดสอบเสียงหยุดสลับกับคลิปสาธิต 6 นาทีด้านบน
 - [ ] **ทดสอบคลิปสาธิต `/tool/puppap-drama` บน iPhone จริง** (ทั้ง Safari และแชท Facebook/LINE):
   - แตะปุ่มเล่น → วิดีโอเล่นทันทีไม่มีแถบยักษ์บัง
   - กดปุ่ม **"ขยายเต็มจอแนวนอน"** → เต็มจอ native iOS หมุนแนวนอนอ่านข้อความโปรแกรมชัด

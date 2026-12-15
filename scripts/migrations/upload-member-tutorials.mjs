@@ -47,6 +47,18 @@ export const DEFAULT_UPLOAD_MANIFEST = [
     contentType: 'image/webp',
     kind: 'poster',
   },
+  {
+    localFile: 'tutorial-3-720p.mp4',
+    storagePath: 'puppap-drama/tutorial-3-720p.mp4',
+    contentType: 'video/mp4',
+    kind: 'video',
+  },
+  {
+    localFile: 'tutorial-3-poster.webp',
+    storagePath: 'puppap-drama/tutorial-3-poster.webp',
+    contentType: 'image/webp',
+    kind: 'poster',
+  },
 ];
 
 function loadEnv() {
@@ -149,6 +161,7 @@ async function main() {
   const args = new Set(argv);
   const isDryRun = args.has('--dry-run') || !args.has('--apply');
   const dir = getArgValue(argv, '--dir');
+  const onlyPrefix = getArgValue(argv, '--only');
 
   if (!dir) {
     throw new Error('Missing required --dir "<folder-with-transcoded-files>" argument');
@@ -158,8 +171,19 @@ async function main() {
   console.log(`=== Upload Member Tutorials (${isDryRun ? 'DRY-RUN' : 'APPLY'}) ===`);
   console.log(`Bucket: ${PRIVATE_BUCKET} (public: false)`);
   console.log(`Source Dir: ${resolvedDir}`);
+  if (onlyPrefix) {
+    console.log(`Filter (--only): ${onlyPrefix}`);
+  }
 
-  const items = DEFAULT_UPLOAD_MANIFEST.map((entry) => {
+  const manifest = onlyPrefix
+    ? DEFAULT_UPLOAD_MANIFEST.filter((entry) => entry.localFile.startsWith(onlyPrefix))
+    : DEFAULT_UPLOAD_MANIFEST;
+
+  if (manifest.length === 0) {
+    throw new Error(`No upload manifest entries matched --only "${onlyPrefix}"`);
+  }
+
+  const items = manifest.map((entry) => {
     const fullPath = path.join(resolvedDir, entry.localFile);
     if (!fs.existsSync(fullPath)) {
       throw new Error(`Expected file not found: ${fullPath}`);
