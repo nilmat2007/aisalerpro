@@ -20,6 +20,18 @@ let mockRateLimitInsertError: { message: string } | null = null;
 
 vi.mock('@/lib/supabase/admin', () => ({
   supabaseAdmin: {
+    storage: {
+      from: () => ({
+        createSignedUrls: vi.fn(async (paths: string[]) => ({
+          data: paths.map((p, idx) => ({
+            path: p,
+            signedUrl: `https://example.supabase.co/storage/v1/object/sign/member-tutorials/${p}?token=T${idx + 1}`,
+            error: null,
+          })),
+          error: null,
+        })),
+      }),
+    },
     from: (table: string) => {
       if (table === 'rate_limit_attempts') {
         let filterIpHash = '';
@@ -422,5 +434,54 @@ describe('POST /api/verify-password — Truth Table & Security Checks', () => {
       mockRateLimitInsertError
     );
     errorSpy.mockRestore();
+  });
+
+  test('Returns signed tutorial_videos on valid unlock and never leaks on invalid credentials', async () => {
+    const toolWithTutorials = {
+      ...ACTIVE_TOOL,
+      features: {
+        tutorial_videos: [
+          {
+            id: 'puppap-drama-tutorial-1',
+            title: 'คลิปที่ 1',
+            storage_bucket: 'member-tutorials',
+            storage_path: 'puppap-drama/tutorial-1-720p.mp4',
+          },
+          {
+            id: 'puppap-drama-tutorial-2',
+            title: 'คลิปที่ 2',
+            storage_bucket: 'member-tutorials',
+            storage_path: 'puppap-drama/tutorial-2-720p.mp4',
+          },
+        ],
+      },
+    };
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'owner-1', email: 'buyer@example.com' } } });
+    mockToolSingle.mockResolvedValue({ data: toolWithTutorials, error: null });
+    mockLicenseMaybeSingle.mockResolvedValue({
+      data: {
+        id: 'key-tut',
+        key_code: 'PHM-TUTO-RIAL',
+        tool_id: 'tool-1',
+        status: 'activated',
+        activated_by: 'owner-1',
+      },
+      error: null,
+    });
+    mockUserToolsUpsert.mockResolvedValue({ error: null });
+
+    const okRes = await POST(makeRequest({ toolId: 'tool-1', password: 'PHM-TUTO-RIAL' }, '198.51.100.21'));
+    const okJson = await okRes.json();
+    expect(okRes.status).toBe(200);
+    expect(okJson.tutorial_videos).toHaveLength(2);
+    expect(okJson.tutorial_videos[0].videoUrl).toContain('tutorial-1-720p.mp4?token=T1');
+    expect(okJson.tutorial_videos[1].videoUrl).toContain('tutorial-2-720p.mp4?token=T2');
+
+    // Invalid credential must not return tutorial_videos
+    mockLicenseMaybeSingle.mockResolvedValue({ data: null, error: null });
+    const badRes = await POST(makeRequest({ toolId: 'tool-1', password: 'WRONG-PASS' }, '198.51.100.22'));
+    const badJson = await badRes.json();
+    expect(badRes.status).toBe(401);
+    expect(badJson).not.toHaveProperty('tutorial_videos');
   });
 });

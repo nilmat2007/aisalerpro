@@ -6,6 +6,14 @@ const SECRET_FLOW_URL = 'https://flow.google.com/shared/tool/SECRET_DRAMA_FLOW_X
 const SECRET_TUTORIAL_URL = 'https://drive.google.com/file/d/SECRET_MEMBER_ONLY_TUTORIAL/preview';
 const SECRET_PASSWORD = 'TOP_SECRET_DRAMA_PASSWORD';
 const SECRET_GUIDE_DRIVE = 'https://drive.google.com/drive/folders/SECRET_ADMIN_BACKUP';
+const SECRET_SIGNED_VIDEO_1 =
+  'https://guhdweujxgsbflkvgryb.supabase.co/storage/v1/object/sign/member-tutorials/puppap-drama/tutorial-1-720p.mp4?token=SIGNED_TOKEN_1';
+const SECRET_SIGNED_VIDEO_2 =
+  'https://guhdweujxgsbflkvgryb.supabase.co/storage/v1/object/sign/member-tutorials/puppap-drama/tutorial-2-720p.mp4?token=SIGNED_TOKEN_2';
+const SECRET_SIGNED_POSTER_1 =
+  'https://guhdweujxgsbflkvgryb.supabase.co/storage/v1/object/sign/member-tutorials/puppap-drama/tutorial-1-poster.webp?token=SIGNED_POSTER_1';
+const SECRET_SIGNED_POSTER_2 =
+  'https://guhdweujxgsbflkvgryb.supabase.co/storage/v1/object/sign/member-tutorials/puppap-drama/tutorial-2-poster.webp?token=SIGNED_POSTER_2';
 
 const mockDramaTool = {
   id: 'tool-drama-uuid',
@@ -25,6 +33,26 @@ const mockDramaTool = {
     category: 'film',
     guide_drive_url: SECRET_GUIDE_DRIVE,
     tutorial_video_url: SECRET_TUTORIAL_URL,
+    tutorial_videos: [
+      {
+        id: 'puppap-drama-tutorial-1',
+        title: 'คลิปที่ 1: Unique Face',
+        description: 'สอนล็อกหน้าตัวละคร',
+        storage_bucket: 'member-tutorials',
+        storage_path: 'puppap-drama/tutorial-1-720p.mp4',
+        poster_path: 'puppap-drama/tutorial-1-poster.webp',
+        duration_label: '4:00 นาที · HD 16:9',
+      },
+      {
+        id: 'puppap-drama-tutorial-2',
+        title: 'คลิปที่ 2: ละครเรื่องแรกจนจบ',
+        description: 'สร้างละครสั้นครบทุกขั้นตอน',
+        storage_bucket: 'member-tutorials',
+        storage_path: 'puppap-drama/tutorial-2-720p.mp4',
+        poster_path: 'puppap-drama/tutorial-2-poster.webp',
+        duration_label: '6:00 นาที · HD 16:9',
+      },
+    ],
   },
 };
 
@@ -51,6 +79,26 @@ const mockGuideSections = [
 
 let mockCurrentUser: { id: string; email: string } | null = null;
 let mockOwnedIds: string[] = [];
+let mockActiveTrial: { id: string; expires_at: string } | null = null;
+
+vi.mock('@/lib/supabase/admin', () => ({
+  getSupabaseAdmin: () => ({
+    storage: {
+      from: () => ({
+        createSignedUrls: vi.fn(async (paths: string[]) => ({
+          data: paths.map((p) => {
+            if (p.includes('tutorial-1-720p.mp4')) return { path: p, signedUrl: SECRET_SIGNED_VIDEO_1, error: null };
+            if (p.includes('tutorial-2-720p.mp4')) return { path: p, signedUrl: SECRET_SIGNED_VIDEO_2, error: null };
+            if (p.includes('tutorial-1-poster.webp')) return { path: p, signedUrl: SECRET_SIGNED_POSTER_1, error: null };
+            if (p.includes('tutorial-2-poster.webp')) return { path: p, signedUrl: SECRET_SIGNED_POSTER_2, error: null };
+            return { path: p, signedUrl: null, error: 'not found' };
+          }),
+          error: null,
+        })),
+      }),
+    },
+  }),
+}));
 
 vi.mock('react', async () => {
   const actual = await vi.importActual<typeof import('react')>('react');
@@ -86,7 +134,7 @@ vi.mock('@/lib/supabase', () => ({
       select: () => ({
         eq: () => ({
           eq: () => ({
-            eq: () => ({ maybeSingle: async () => ({ data: null }) }),
+            eq: () => ({ maybeSingle: async () => ({ data: mockActiveTrial }) }),
           }),
         }),
       }),
@@ -140,6 +188,7 @@ describe('Tool Page SSR Guide Sanitization & Guest vs Member Isolation', () => {
   beforeEach(() => {
     mockCurrentUser = null;
     mockOwnedIds = [];
+    mockActiveTrial = null;
   });
 
   it('1. sanitizeGuideStep redacts flow.google.com and labs.google links while keeping safe snippets', () => {
@@ -175,6 +224,9 @@ describe('Tool Page SSR Guide Sanitization & Guest vs Member Isolation', () => {
     expect(props.loggedIn).toBe(false);
     expect(props.initialFlowUrl).toBe('');
     expect(props.initialTutorialVideoUrl).toBe('');
+    expect(props.initialTutorialVideos).toEqual([]);
+    expect(props.lockedTutorialVideos).toHaveLength(2);
+    expect(props.lockedTutorialVideos[0].locked).toBe(true);
     expect(props.initialTool).toBeTruthy();
     expect(props.initialGuides).toHaveLength(1);
 
@@ -184,6 +236,11 @@ describe('Tool Page SSR Guide Sanitization & Guest vs Member Isolation', () => {
     expect(serialized).not.toContain(SECRET_TUTORIAL_URL);
     expect(serialized).not.toContain(SECRET_PASSWORD);
     expect(serialized).not.toContain(SECRET_GUIDE_DRIVE);
+    expect(serialized).not.toContain(SECRET_SIGNED_VIDEO_1);
+    expect(serialized).not.toContain(SECRET_SIGNED_VIDEO_2);
+    expect(serialized).not.toContain('member-tutorials');
+    expect(serialized).not.toContain('tutorial-1-720p.mp4');
+    expect(serialized).not.toContain('tutorial-2-720p.mp4');
     expect(serialized).not.toContain('flow.google.com');
     expect(serialized).not.toContain('labs.google');
 
@@ -205,8 +262,34 @@ describe('Tool Page SSR Guide Sanitization & Guest vs Member Isolation', () => {
     expect(props.userEmail).toBe('buyer@example.com');
     expect(props.initialFlowUrl).toBe(SECRET_FLOW_URL);
     expect(props.initialTutorialVideoUrl).toBe(SECRET_TUTORIAL_URL);
+    expect(props.initialTutorialVideos).toHaveLength(2);
+    expect(props.initialTutorialVideos[0].videoUrl).toBe(SECRET_SIGNED_VIDEO_1);
+    expect(props.initialTutorialVideos[1].videoUrl).toBe(SECRET_SIGNED_VIDEO_2);
+    expect(props.initialTutorialVideos[0].posterUrl).toBe(SECRET_SIGNED_POSTER_1);
     expect(props.initialTool?.demo_video_url).toBe(SECRET_TUTORIAL_URL);
     // Admin-only backup Drive folder must STILL never leak even to buyers
     expect(JSON.stringify(props)).not.toContain(SECRET_GUIDE_DRIVE);
+  });
+
+  it('4. Trial-only user (isTrial=true) receives ZERO member tutorial Signed URLs', async () => {
+    mockCurrentUser = { id: 'trial-user', email: 'trial@example.com' };
+    mockOwnedIds = [];
+    mockActiveTrial = {
+      id: 'trial-1',
+      expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+    };
+
+    const element = (await ToolPage({
+      params: Promise.resolve({ slug: 'puppap-drama' }),
+    })) as any;
+
+    const props = element.props;
+    expect(props.hasAccess).toBe(true);
+    expect(props.isTrial).toBe(true);
+    expect(props.initialTutorialVideos).toEqual([]);
+    const serialized = JSON.stringify(props);
+    expect(serialized).not.toContain(SECRET_SIGNED_VIDEO_1);
+    expect(serialized).not.toContain(SECRET_SIGNED_VIDEO_2);
+    expect(serialized).not.toContain('member-tutorials');
   });
 });

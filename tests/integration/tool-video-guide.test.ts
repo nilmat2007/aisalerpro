@@ -223,4 +223,99 @@ describe('Tool Embedded Video Player & Under-Video Guide Security Tests', () => 
     expect(walkthroughCode).toContain('puppap-media-active');
     expect(walkthroughCode).toContain('playsInline');
   });
+
+  test('(ช) Member-only tutorial_videos are sanitized (zero storage_path/bucket/URLs) and preserved across admin saves', () => {
+    const mockDramaWithPrivateTutorials: Tool = {
+      ...MOCK_FASHION_TOOL,
+      id: 'drama-id',
+      slug: 'puppap-drama',
+      name: 'PUP PAP DRAMA',
+      demo_video_url: null,
+      features: {
+        category: 'film',
+        tutorial_videos: [
+          {
+            id: 'puppap-drama-tutorial-1',
+            title: 'คลิปที่ 1: Unique Face',
+            description: 'สร้างตัวละคร',
+            storage_bucket: 'member-tutorials',
+            storage_path: 'puppap-drama/tutorial-1-720p.mp4',
+            poster_path: 'puppap-drama/tutorial-1-poster.webp',
+            duration_label: '4:15 นาที · HD 16:9',
+          },
+          {
+            id: 'puppap-drama-tutorial-2',
+            title: 'คลิปที่ 2: ละครเรื่องแรก',
+            description: 'ครบทุกขั้นตอน',
+            storage_bucket: 'member-tutorials',
+            storage_path: 'puppap-drama/tutorial-2-720p.mp4',
+            poster_path: 'puppap-drama/tutorial-2-poster.webp',
+            duration_label: '7:30 นาที · HD 16:9',
+          },
+        ],
+      },
+    };
+
+    const guestSanitized = sanitizeToolForPublic(mockDramaWithPrivateTutorials, {
+      session: null,
+      hasAccess: false,
+      isTrial: false,
+    });
+
+    const guestList = (guestSanitized.features as any)?.tutorial_videos;
+    expect(guestList).toHaveLength(2);
+    expect(guestList[0]).toEqual({
+      id: 'puppap-drama-tutorial-1',
+      title: 'คลิปที่ 1: Unique Face',
+      description: 'สร้างตัวละคร',
+      duration_label: '4:15 นาที · HD 16:9',
+      locked: true,
+    });
+    const guestJson = JSON.stringify(guestSanitized);
+    expect(guestJson).not.toContain('member-tutorials');
+    expect(guestJson).not.toContain('tutorial-1-720p.mp4');
+    expect(guestJson).not.toContain('tutorial-2-720p.mp4');
+    expect(guestJson).not.toContain('tutorial-1-poster.webp');
+
+    // Admin save payload that holds sanitized summaries or omits tutorial_videos MUST preserve real storage_path
+    const mergedFromSanitized = mergePreservedSensitiveToolFields(mockDramaWithPrivateTutorials, {
+      name: 'PUP PAP DRAMA Updated',
+      features: {
+        category: 'film',
+        tutorial_videos: guestList,
+      },
+    });
+    expect(mergedFromSanitized.features.tutorial_videos[0].storage_bucket).toBe('member-tutorials');
+    expect(mergedFromSanitized.features.tutorial_videos[0].storage_path).toBe(
+      'puppap-drama/tutorial-1-720p.mp4'
+    );
+    expect(mergedFromSanitized.features.tutorial_videos[1].poster_path).toBe(
+      'puppap-drama/tutorial-2-poster.webp'
+    );
+
+    const mergedWithoutField = mergePreservedSensitiveToolFields(mockDramaWithPrivateTutorials, {
+      name: 'PUP PAP DRAMA Updated 2',
+      features: { category: 'film' },
+    });
+    expect(mergedWithoutField.features.tutorial_videos).toHaveLength(2);
+    expect(mergedWithoutField.features.tutorial_videos[1].storage_path).toBe(
+      'puppap-drama/tutorial-2-720p.mp4'
+    );
+  });
+
+  test('(ซ) MemberTutorialVideosSection uses Native HTML5 video, iOS fullscreen, mutual exclusion, and zero hardcoded Drive links', () => {
+    const memberPlayerCode = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/MemberTutorialVideosSection.tsx'),
+      'utf8'
+    );
+    expect(memberPlayerCode).toContain('data-testid="member-tutorials-locked-card"');
+    expect(memberPlayerCode).toContain('data-testid="member-tutorial-native-video"');
+    expect(memberPlayerCode).toContain('webkitEnterFullscreen');
+    expect(memberPlayerCode).toContain('ขยายเต็มจอแนวนอน');
+    expect(memberPlayerCode).toContain('puppap-media-active');
+    expect(memberPlayerCode).toContain('/tutorial-videos/refresh');
+    expect(memberPlayerCode).not.toContain('drive.google.com');
+    expect(memberPlayerCode).not.toContain('1Z7-k2xnsBxD3wixqqc0AocyAuY8CqqP7');
+    expect(memberPlayerCode).not.toContain('1NYzWLWTDkorPKNFbDMe1Q06a1paLJfOt');
+  });
 });

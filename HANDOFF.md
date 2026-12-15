@@ -18,14 +18,14 @@ npm install
 
 > **สำคัญก่อนรัน:**
 > 1. คัดลอกไฟล์ `.env.local` จากเครื่องเดิมมาวางที่ root ของโปรเจกต์ (ไม่ได้ push ขึ้น GitHub เพื่อความปลอดภัย)
-> 2. ไฟล์สำรองก่อนรัน DB Migration (`scripts/migrations/rollback/phase5-drama-before.json` และ `phase6-lesson-count-before.json`) เก็บไว้เฉพาะเครื่องเดิมเพราะมีข้อมูลจากตาราง `tools` (ห้าม commit ขึ้น GitHub)
+> 2. ไฟล์สำรองก่อนรัน DB Migration (`scripts/migrations/rollback/*.json`) เก็บไว้เฉพาะเครื่องที่รัน `--apply` เพราะมีข้อมูลจากตาราง `tools` (กันออกจาก Git ผ่าน `.gitignore` แล้ว)
 > 3. **Vercel Preview และ Local Dev ใช้ Supabase ตัวเดียวกับ Production** — ห้ามรันสคริปต์ migration แบบ `--apply` หรือส่งออเดอร์/สลิปจริงโดยไม่ตั้งใจ ให้ใช้ `--dry-run` เสมอ
 
 ### คำสั่งตรวจสอบคุณภาพ (ต้องผ่านทั้งหมดก่อน merge/push)
 ```bash
 npx tsc --noEmit
-npm test                # 15 test files (170 tests) — ไม่ต้องใส่ flag เพิ่ม
-npm run test:security   # 3 test files (50 security tests)
+npm test                # 16 test files (179 tests) — ไม่ต้องใส่ flag เพิ่ม
+npm run test:security   # 3 test files (51 security tests)
 npm run build           # Next.js production build
 ```
 
@@ -74,6 +74,21 @@ npm run build           # Next.js production build
   - เชื่อม Mutual Exclusion (`puppap-media-active`) หยุดเสียงสลับกับวิดีโอตัวอย่างละคร 8 แนวด้านล่างอัตโนมัติ
   - ตรวจรับจริงด้วย Playwright `390×844` (light & dark, ก่อน/หลังแตะเล่น) และตรวจยืนยันบน Production เรียบร้อย
 
+### 2.4 เพิ่มวิดีโอสอนใช้งาน PUP PAP DRAMA 2 คลิป (เฉพาะสมาชิกที่ปลดล็อก — Private Storage + Signed URL)
+- แปลง 2 คลิปสอนใช้งานเป็น **720p H.264 Fast-Start MP4** + ภาพปก 16:9 WebP และอัปโหลดขึ้น **Private Supabase Storage Bucket (`member-tutorials`, `public: false`)**:
+  - คลิปที่ 1 (`2:02 นาที · HD 16:9`, 9.22 MB): *"คลิปที่ 1: วิธีสร้างและล็อกหน้าตัวละครให้เป็นเอกลักษณ์ ไม่หน้าเหมือนกัน (Unique Face)"* (`puppap-drama/tutorial-1-720p.mp4`)
+  - คลิปที่ 2 (`4:24 นาที · HD 16:9`, 17.64 MB): *"คลิปที่ 2: สอนสร้างละครสั้น AI เรื่องแรกจนจบครบทุกขั้นตอน"* (`puppap-drama/tutorial-2-720p.mp4`)
+  - ยืนยันแล้วว่า Public URL ถูกบล็อก HTTP `400` และ Signed URL สตรีมแบบ HTTP `206 Partial Content` (`video/mp4`)
+- รัน DB Migration (`scripts/migrations/puppap-drama-member-tutorials.mjs --apply`) เพิ่ม `tools.features.tutorial_videos` บน `puppap-drama` (เก็บเฉพาะ path ใน Private Bucket ไม่มี Google Drive ID ในโค้ด/Git)
+- เพิ่มระบบสิทธิ์และการออก Signed URL ฝั่ง Server:
+  - `src/lib/tool-access.ts` (`resolveUserToolAccess`), `src/lib/member-tutorial-videos.ts` (`resolveMemberTutorialVideos` ออก Signed URL อายุ 1 ชม. ใน 1 roundtrip เฉพาะ `hasFullAccess === true`)
+  - `src/lib/sanitize-tool.ts`: ตัด `storage_bucket`/`storage_path`/`poster_path`/`url` ออกจาก `features.tutorial_videos` เสมอ + ป้องกัน `/admin/tools` เขียนทับผ่าน `mergePreservedSensitiveToolFields()`
+  - `POST /api/tools/[id]/tutorial-videos/refresh` (`Cache-Control: no-store`) ต่ออายุ Signed URL อัตโนมัติกรณีเปิดหน้าค้างเกิน 1 ชม. และอัปเดต `POST /api/verify-password` ให้คืน `tutorial_videos` ทันทีเมื่อปลดล็อกสำเร็จ
+- เพิ่ม `src/components/MemberTutorialVideosSection.tsx` ในโซน `#tutorial-video-section` เหนือขั้นตอนที่ 1–6:
+  - **Guest / Trial:** แสดงกล่องล็อก 🔒 รายการ 2 คลิป + ปุ่มสั่งซื้อ (0 URL/path หลุดใน HTML และ `/api/tools`)
+  - **สมาชิกที่ปลดล็อกแล้ว:** แถบสลับ 2 ตอน + Click-to-Play Facade + Native HTML5 `<video>` + ลายน้ำอีเมล + แถบควบคุมใต้กรอบ (`ขยายเต็มจอแนวนอน`, `-10 วิ`, `+10 วิ`, `ความเร็ว 1x/1.25x/1.5x`, `ดูคลิปถัดไป`) + Mutual Exclusion (`puppap-media-active`)
+- ลบ shebang ออกจาก `scripts/backfill-course-bundle.mjs` เพื่อแก้ Windows CRLF ตอน Vitest import
+
 ---
 
 ## 3. ปัญหาที่เจอ & ข้อควรระวังทางเทคนิค (Lessons Learned)
@@ -98,6 +113,9 @@ npm run build           # Next.js production build
 ## 4. งานที่ต้องทำต่อ (Next Tasks / Backlog)
 
 ### 4.1 ตรวจรับบนมือถือจริง (Priority สูงสุด — ทำได้เลยบน Production)
+- [ ] **ทดสอบคลิปสอนใช้งานเฉพาะสมาชิก 2 คลิปบน `/tool/puppap-drama` (ล็อกอินบัญชีที่มีสิทธิ์ vs Incognito)**:
+  - Guest/Incognito: เห็นกล่องล็อก 🔒 2 คลิป + ปุ่มสั่งซื้อ (ไม่มีวิดีโอเล่นได้)
+  - สมาชิกที่ปลดล็อกแล้ว: กดปุ่มทางลัด "🎬 ดูคลิปสอนใช้งาน (2 คลิป) ↓" → สลับดูคลิปที่ 1 & 2, กด "ขยายเต็มจอแนวนอน" บน iPhone, และทดสอบเสียงหยุดสลับกับคลิปสาธิต 6 นาทีด้านบน
 - [ ] **ทดสอบคลิปสาธิต `/tool/puppap-drama` บน iPhone จริง** (ทั้ง Safari และแชท Facebook/LINE):
   - แตะปุ่มเล่น → วิดีโอเล่นทันทีไม่มีแถบยักษ์บัง
   - กดปุ่ม **"ขยายเต็มจอแนวนอน"** → เต็มจอ native iOS หมุนแนวนอนอ่านข้อความโปรแกรมชัด

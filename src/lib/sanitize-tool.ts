@@ -37,6 +37,37 @@ export interface Lesson {
   promptStepCount?: number;
 }
 
+export interface RawTutorialVideo {
+  id: string;
+  title: string;
+  description?: string | null;
+  duration_label?: string | null;
+  storage_bucket?: string | null;
+  storage_path?: string | null;
+  poster_path?: string | null;
+  url?: string | null;
+  video_url?: string | null;
+  signed_url?: string | null;
+}
+
+export interface PublicTutorialVideoSummary {
+  id: string;
+  title: string;
+  description?: string;
+  duration_label?: string;
+  locked: boolean;
+}
+
+export interface ResolvedMemberTutorialVideo {
+  id: string;
+  title: string;
+  description?: string;
+  durationLabel?: string;
+  videoUrl: string;
+  posterUrl?: string;
+  expiresAt: string;
+}
+
 export interface Tool {
   id: string;
   name: string;
@@ -154,6 +185,17 @@ export function sanitizeToolForPublic(
       if (!opts.hasAccess) {
         delete featObj.tutorial_video_url;
       }
+      if (Array.isArray(featObj.tutorial_videos)) {
+        featObj.tutorial_videos = featObj.tutorial_videos
+          .filter((item: any) => item && typeof item === 'object')
+          .map((item: RawTutorialVideo, idx: number): PublicTutorialVideoSummary => ({
+            id: String(item.id || `tutorial-${idx + 1}`),
+            title: String(item.title || `คลิปที่ ${idx + 1}`),
+            ...(item.description ? { description: String(item.description) } : {}),
+            ...(item.duration_label ? { duration_label: String(item.duration_label) } : {}),
+            locked: !opts.hasAccess,
+          }));
+      }
       if (Array.isArray(featObj.lessons)) {
         featObj.lessons = featObj.lessons.map((l: Lesson) =>
           sanitizeLessonForPublic(l, {
@@ -248,6 +290,32 @@ export function mergePreservedSensitiveToolFields(
   if (existingFeat && incomingFeat) {
     if (incomingFeat.guide_drive_url === undefined && existingFeat.guide_drive_url) {
       incomingFeat.guide_drive_url = existingFeat.guide_drive_url;
+    }
+    if (Array.isArray(existingFeat.tutorial_videos)) {
+      if (!Array.isArray(incomingFeat.tutorial_videos)) {
+        incomingFeat.tutorial_videos = existingFeat.tutorial_videos;
+      } else {
+        const existingById = new Map<string, any>(
+          existingFeat.tutorial_videos
+            .filter((v: any) => v && typeof v === 'object')
+            .map((v: any, idx: number) => [String(v.id || `tutorial-${idx + 1}`), v])
+        );
+        incomingFeat.tutorial_videos = incomingFeat.tutorial_videos.map((inc: any, idx: number) => {
+          if (!inc || typeof inc !== 'object') return inc;
+          const key = String(inc.id || `tutorial-${idx + 1}`);
+          const orig = existingById.get(key);
+          if (!orig) return inc;
+          const { locked: _locked, ...cleanInc } = inc;
+          return {
+            ...orig,
+            ...cleanInc,
+            storage_bucket: inc.storage_bucket ?? orig.storage_bucket,
+            storage_path: inc.storage_path ?? orig.storage_path,
+            poster_path: inc.poster_path ?? orig.poster_path,
+            ...(orig.url && !inc.url ? { url: orig.url } : {}),
+          };
+        });
+      }
     }
     if (incomingFeat.bundle_bonus_slugs === undefined && existingFeat.bundle_bonus_slugs) {
       incomingFeat.bundle_bonus_slugs = existingFeat.bundle_bonus_slugs;
@@ -369,6 +437,20 @@ export function getToolTutorialEmbedUrl(rawUrl?: string | null): string {
 
 export function getToolFlowLink(tool: any): string {
   return tool?.flow_url ? String(tool.flow_url) : '';
+}
+
+export function getPublicTutorialVideoSummaries(tool: any): PublicTutorialVideoSummary[] {
+  const list = tool?.features?.tutorial_videos;
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((item: any) => item && typeof item === 'object')
+    .map((item: any, idx: number): PublicTutorialVideoSummary => ({
+      id: String(item.id || `tutorial-${idx + 1}`),
+      title: String(item.title || `คลิปที่ ${idx + 1}`),
+      ...(item.description ? { description: String(item.description) } : {}),
+      ...(item.duration_label ? { duration_label: String(item.duration_label) } : {}),
+      locked: Boolean(item.locked ?? true),
+    }));
 }
 
 export function getToolTrialFlowLink(tool: any): string {

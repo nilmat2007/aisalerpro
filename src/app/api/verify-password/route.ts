@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { sanitizeToolForPublic, type Tool } from '@/lib/sanitize-tool';
+import { resolveMemberTutorialVideos } from '@/lib/member-tutorial-videos';
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_ATTEMPTS = 5;
@@ -247,6 +248,9 @@ export async function POST(request: Request) {
           hasAccess: true,
           isTrial: false,
         });
+        const tutorialVideos = await resolveMemberTutorialVideos(tool as unknown as Tool, true, {
+          adminClient: supabaseAdmin,
+        });
 
         return NextResponse.json(
           {
@@ -254,6 +258,7 @@ export async function POST(request: Request) {
             boundToAccount: true,
             flow_url: sanitizedTool.flow_url,
             tool: sanitizedTool,
+            tutorial_videos: tutorialVideos,
           },
           { status: 200 }
         );
@@ -303,6 +308,9 @@ export async function POST(request: Request) {
           hasAccess: true,
           isTrial: false,
         });
+        const tutorialVideos = await resolveMemberTutorialVideos(tool as unknown as Tool, true, {
+          adminClient: supabaseAdmin,
+        });
 
         return NextResponse.json(
           {
@@ -310,6 +318,7 @@ export async function POST(request: Request) {
             boundToAccount: true,
             flow_url: sanitizedTool.flow_url,
             tool: sanitizedTool,
+            tutorial_videos: tutorialVideos,
           },
           { status: 200 }
         );
@@ -350,6 +359,9 @@ export async function POST(request: Request) {
         hasAccess: true,
         isTrial: false,
       });
+      const tutorialVideos = await resolveMemberTutorialVideos(tool as unknown as Tool, true, {
+        adminClient: supabaseAdmin,
+      });
 
       return NextResponse.json(
         {
@@ -357,6 +369,7 @@ export async function POST(request: Request) {
           boundToAccount: Boolean(user),
           flow_url: sanitizedTool.flow_url,
           tool: sanitizedTool,
+          tutorial_videos: tutorialVideos,
         },
         { status: 200 }
       );

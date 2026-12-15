@@ -13,8 +13,14 @@ import ToolDemoWalkthroughVideo, {
 } from '@/components/ToolDemoWalkthroughVideo';
 import { getPriceInfo } from '@/lib/price-utils';
 import { COURSE_LESSON_COUNT } from '@/lib/all-in-one-pricing';
-import { getToolFlowLink, getToolTutorialEmbedUrl } from '@/lib/sanitize-tool';
+import {
+  getToolFlowLink,
+  getToolTutorialEmbedUrl,
+  type PublicTutorialVideoSummary,
+  type ResolvedMemberTutorialVideo,
+} from '@/lib/sanitize-tool';
 import { parseStructuredDescription } from '@/lib/tool-description';
+import MemberTutorialVideosSection from '@/components/MemberTutorialVideosSection';
 
 export default function ToolGuideClient({
   slug,
@@ -25,6 +31,8 @@ export default function ToolGuideClient({
   trialFlowUrl = '',
   initialFlowUrl = '',
   initialTutorialVideoUrl = '',
+  initialTutorialVideos = [],
+  lockedTutorialVideos = [],
   initialTool = null,
   initialGuides = [],
   initialAllTools = [],
@@ -37,6 +45,8 @@ export default function ToolGuideClient({
   trialFlowUrl?: string;
   initialFlowUrl?: string;
   initialTutorialVideoUrl?: string;
+  initialTutorialVideos?: ResolvedMemberTutorialVideo[];
+  lockedTutorialVideos?: PublicTutorialVideoSummary[];
   initialTool?: any;
   initialGuides?: any[];
   initialAllTools?: any[];
@@ -50,6 +60,8 @@ export default function ToolGuideClient({
   const [isUnlocked, setIsUnlocked] = useState(hasAccess);
   const [unlockedFlowUrl, setUnlockedFlowUrl] = useState(initialFlowUrl);
   const [unlockedTutorialVideoUrl, setUnlockedTutorialVideoUrl] = useState(initialTutorialVideoUrl);
+  const [unlockedTutorialVideos, setUnlockedTutorialVideos] =
+    useState<ResolvedMemberTutorialVideo[]>(initialTutorialVideos);
   const [isVideoLoading, setIsVideoLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const playerContainerRef = useRef<HTMLDivElement>(null);
@@ -159,6 +171,9 @@ export default function ToolGuideClient({
         if (returnedVideoUrl) {
           setUnlockedTutorialVideoUrl(String(returnedVideoUrl));
           setIsVideoLoading(true);
+        }
+        if (Array.isArray(data.tutorial_videos) && data.tutorial_videos.length > 0) {
+          setUnlockedTutorialVideos(data.tutorial_videos);
         }
         setError('');
         setUnlockNotice(
@@ -335,12 +350,16 @@ export default function ToolGuideClient({
                   <span>🚀 เปิดใช้งานเครื่องมือ Google Flow ทันที</span>
                   <span>↗</span>
                 </a>
-                {embedTutorialUrl && (
+                {(unlockedTutorialVideos.length > 0 || embedTutorialUrl) && (
                   <a
                     href="#tutorial-video-section"
                     className="puppap-btn-secondary px-5 py-3 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-2 border-2 border-amber-500/50 text-amber-800 dark:text-amber-300"
                   >
-                    <span>🎬 ดูคลิปสอนใช้งานด้านล่าง</span>
+                    <span>
+                      {unlockedTutorialVideos.length > 1
+                        ? `🎬 ดูคลิปสอนใช้งาน (${unlockedTutorialVideos.length} คลิป)`
+                        : '🎬 ดูคลิปสอนใช้งานด้านล่าง'}
+                    </span>
                     <span>↓</span>
                   </a>
                 )}
@@ -481,7 +500,20 @@ export default function ToolGuideClient({
 
       {/* Guide Sections & Embedded Tutorial Video */}
       <main id="tutorial-video-section" className="max-w-3xl mx-auto px-4 space-y-8">
-        {(embedTutorialUrl || isCourseBonusTool) && (
+        {unlockedTutorialVideos.length > 0 || lockedTutorialVideos.length > 0 ? (
+          <MemberTutorialVideosSection
+            toolId={tool.id}
+            toolName={tool.name}
+            slug={slug}
+            isUnlocked={isUnlocked}
+            isTrial={isTrial}
+            userEmail={userEmail}
+            priceFormatted={priceInfo.formattedPrice}
+            videos={unlockedTutorialVideos}
+            lockedSummaries={lockedTutorialVideos}
+            onVideosRefreshed={setUnlockedTutorialVideos}
+          />
+        ) : (embedTutorialUrl || isCourseBonusTool) && (
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 md:p-8 neon-border relative overflow-hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
               <h2 className="text-xl sm:text-2xl font-bold flex items-center gap-2.5 !text-white" style={{ color: '#ffffff' }}>
