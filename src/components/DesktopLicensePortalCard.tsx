@@ -1,10 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import type { MemberDolaLicenseInfo } from '@/lib/dola-product';
+import Link from 'next/link';
+import type { DolaReleaseInfo, MemberDolaLicenseInfo } from '@/lib/dola-product';
 
 interface DesktopLicensePortalCardProps {
   licenseInfo: MemberDolaLicenseInfo | null;
+  latestRelease?: DolaReleaseInfo | null;
+  isAdminBypass?: boolean;
   toolName?: string;
   unlockNotice?: string;
   hasTutorialVideos?: boolean;
@@ -13,6 +16,8 @@ interface DesktopLicensePortalCardProps {
 
 export default function DesktopLicensePortalCard({
   licenseInfo,
+  latestRelease = null,
+  isAdminBypass = false,
   toolName = 'PUP PAP DOLA',
   unlockNotice,
   hasTutorialVideos = false,
@@ -20,6 +25,8 @@ export default function DesktopLicensePortalCard({
 }: DesktopLicensePortalCardProps) {
   const [copiedKey, setCopiedKey] = useState(false);
   const [copiedSha, setCopiedSha] = useState(false);
+
+  const release = latestRelease || licenseInfo?.latestRelease || null;
 
   const handleCopyKey = async () => {
     if (!licenseInfo?.licenseKey) return;
@@ -33,9 +40,9 @@ export default function DesktopLicensePortalCard({
   };
 
   const handleCopySha = async () => {
-    if (!licenseInfo?.latestRelease?.sha256) return;
+    if (!release?.sha256) return;
     try {
-      await navigator.clipboard.writeText(licenseInfo.latestRelease.sha256);
+      await navigator.clipboard.writeText(release.sha256);
       setCopiedSha(true);
       setTimeout(() => setCopiedSha(false), 2500);
     } catch {
@@ -43,33 +50,130 @@ export default function DesktopLicensePortalCard({
     }
   };
 
-  if (!licenseInfo) {
-    return (
-      <div
-        data-testid="desktop-license-portal-pending"
-        className="mt-6 w-full max-w-2xl puppap-card p-5 sm:p-6 border-2 border-emerald-500/50 text-center space-y-3"
-      >
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-700 text-white">
-          <span>✓</span>
-          <span>ปลดล็อกสิทธิ์แล้ว</span>
+  const downloadSection = (
+    <div className="p-4 rounded-2xl bg-[var(--bg-deep)] border border-[var(--border-light)] space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div>
+          <div className="text-xs sm:text-sm font-black text-[var(--text-primary)]">
+            ⬇️ ดาวน์โหลดตัวติดตั้งสำหรับ Windows 10/11
+          </div>
+          <div className="text-[11px] text-[var(--text-secondary)]">
+            เวอร์ชันล่าสุด: <b>v{release?.version || '1.0.0'}</b> · รองรับ Auto-Update ภายในโปรแกรม
+          </div>
         </div>
-        <h2 className="text-base sm:text-lg font-black text-[var(--text-primary)]">
-          บัญชีของคุณมีสิทธิ์ใช้งาน {toolName} แล้ว
-        </h2>
-        <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-          หากยังไม่พบ License Key (`PPD-...`) แสดงในหน้านี้ กรุณารีเฟรชหน้าจออีกครั้ง หรือทักแชทแจ้งอีเมลให้แอดมินออกคีย์ผูกกับบัญชีของคุณได้ทันทีครับ
-        </p>
-        <div className="pt-1 flex flex-wrap justify-center gap-2.5">
+
+        {release?.downloadUrl ? (
+          <a
+            href={release.downloadUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="dola-download-installer-btn"
+            className="min-h-[44px] puppap-btn-primary px-5 py-2.5 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-2 shadow-md shrink-0"
+          >
+            <span>⬇️ ดาวน์โหลด Setup (.exe)</span>
+          </a>
+        ) : (
           <a
             href="https://m.me/100083126689322"
             target="_blank"
             rel="noopener noreferrer"
-            className="puppap-btn-primary px-5 py-2.5 text-xs sm:text-sm font-black inline-flex items-center gap-1.5"
+            className="min-h-[44px] puppap-btn-secondary px-4 py-2.5 text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
           >
-            <span>💬 แจ้งแอดมินรับ License Key</span>
+            <span>💬 รับลิงก์ดาวน์โหลดจากแอดมิน</span>
           </a>
-        </div>
+        )}
       </div>
+
+      {release?.changelog && (
+        <p className="text-[11px] sm:text-xs text-[var(--text-secondary)] bg-[var(--bg-card)] border border-[var(--border-light)] rounded-xl px-3 py-2 leading-relaxed whitespace-pre-line">
+          📝 {release.changelog}
+        </p>
+      )}
+
+      {release?.sha256 && (
+        <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+          <span className="font-mono truncate">SHA256: {release.sha256}</span>
+          <button
+            type="button"
+            onClick={handleCopySha}
+            className="text-[var(--accent-text)] font-bold shrink-0 cursor-pointer hover:underline"
+          >
+            {copiedSha ? 'คัดลอกแล้ว' : 'คัดลอก SHA256'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  // Unlocked without a personal PPD license row yet (e.g., Admin Bypass or manual grant)
+  if (!licenseInfo) {
+    return (
+      <section
+        aria-label="พอร์ทัลดาวน์โหลดโปรแกรม PUP PAP DOLA"
+        data-testid="desktop-license-portal-pending"
+        className="mt-6 w-full max-w-2xl puppap-card p-5 sm:p-6 border-2 border-emerald-500/50 text-left space-y-5 shadow-lg"
+      >
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-700 text-white">
+            <span>✓</span>
+            <span>{isAdminBypass ? 'โหมดแอดมิน · ปลดล็อกสิทธิ์แล้ว' : 'ปลดล็อกสิทธิ์แล้ว'}</span>
+          </span>
+          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[var(--bg-deep)] border border-[var(--border-light)] text-[var(--text-secondary)]">
+            💻 โปรแกรม Windows (.exe)
+          </span>
+        </div>
+
+        {/* Always show Download Installer Box so unlocked users & admins can download immediately */}
+        {downloadSection}
+
+        {/* License Key Guidance Box */}
+        <div className="p-4 rounded-2xl bg-[var(--bg-deep)] border border-amber-500/35 space-y-2.5">
+          <div className="text-xs sm:text-sm font-black text-[var(--text-primary)]">
+            🔑 {isAdminBypass ? 'บัญชีแอดมินนี้ยังไม่ได้ผูกคีย์ส่วนตัว' : `บัญชีของคุณมีสิทธิ์ใช้งาน ${toolName} แล้ว`}
+          </div>
+          {isAdminBypass ? (
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              คุณเข้าหน้านี้ด้วยสิทธิ์ <b>Admin Bypass</b> จึงยังไม่มีแถวคีย์ <code className="font-mono font-bold text-[var(--accent-text)]">PPD-...</code> ผูกกับอีเมลนี้ — หากต้องการสร้างคีย์ให้ตัวเองหรือลูกค้า สามารถกดเข้าไปจัดการที่ศูนย์ควบคุมแอดมินได้ทันทีครับ
+            </p>
+          ) : (
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              หากยังไม่พบ License Key <code className="font-mono font-bold text-[var(--accent-text)]">PPD-...</code> แสดงในหน้านี้ กรุณารีเฟรชหน้าจออีกครั้ง หรือทักแชทแจ้งอีเมลให้แอดมินออกคีย์ผูกกับบัญชีของคุณได้ทันทีครับ
+            </p>
+          )}
+          <div className="pt-1 flex flex-wrap gap-2.5">
+            {isAdminBypass ? (
+              <Link
+                href="/admin/dola-licenses"
+                data-testid="dola-admin-shortcut-btn"
+                className="min-h-[44px] puppap-btn-primary px-5 py-2.5 text-xs sm:text-sm font-black inline-flex items-center gap-1.5"
+              >
+                <span>⚙️ เปิดศูนย์จัดการคีย์ (/admin/dola-licenses)</span>
+              </Link>
+            ) : (
+              <a
+                href="https://m.me/100083126689322"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] puppap-btn-primary px-5 py-2.5 text-xs sm:text-sm font-black inline-flex items-center gap-1.5"
+              >
+                <span>💬 แจ้งแอดมินรับ License Key</span>
+              </a>
+            )}
+            {hasTutorialVideos && (
+              <a
+                href="#tutorial-video-section"
+                className="min-h-[44px] puppap-btn-secondary px-4 py-2 text-xs sm:text-sm font-black inline-flex items-center gap-1.5 border-2 border-amber-500/50 text-amber-800 dark:text-amber-300"
+              >
+                <span>
+                  {tutorialVideoCount > 1
+                    ? `🎬 ดูคลิปสอนใช้งาน (${tutorialVideoCount} คลิป) ↓`
+                    : '🎬 ดูคลิปสอนใช้งานด้านล่าง ↓'}
+                </span>
+              </a>
+            )}
+          </div>
+        </div>
+      </section>
     );
   }
 
@@ -82,7 +186,6 @@ export default function DesktopLicensePortalCard({
       (licenseInfo.aiUsage.usedToday / Math.max(1, licenseInfo.aiUsage.dailyLimit)) * 100
     )
   );
-  const release = licenseInfo.latestRelease;
 
   return (
     <section
@@ -205,58 +308,7 @@ export default function DesktopLicensePortalCard({
       </div>
 
       {/* Download Installer CTA */}
-      <div className="p-4 rounded-2xl bg-[var(--bg-deep)] border border-[var(--border-light)] space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <div className="text-xs sm:text-sm font-black text-[var(--text-primary)]">
-              ⬇️ ดาวน์โหลดตัวติดตั้งสำหรับ Windows 10/11
-            </div>
-            <div className="text-[11px] text-[var(--text-secondary)]">
-              เวอร์ชันล่าสุด: <b>v{release?.version || '1.0.0'}</b> · รองรับ Auto-Update ภายในโปรแกรม
-            </div>
-          </div>
-
-          {release?.downloadUrl ? (
-            <a
-              href={release.downloadUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="dola-download-installer-btn"
-              className="min-h-[44px] puppap-btn-primary px-5 py-2.5 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-2 shadow-md shrink-0"
-            >
-              <span>⬇️ ดาวน์โหลด Setup (.exe)</span>
-            </a>
-          ) : (
-            <a
-              href="https://m.me/100083126689322"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-[44px] puppap-btn-secondary px-4 py-2.5 text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
-            >
-              <span>💬 รับลิงก์ดาวน์โหลดจากแอดมิน</span>
-            </a>
-          )}
-        </div>
-
-        {release?.changelog && (
-          <p className="text-[11px] sm:text-xs text-[var(--text-secondary)] bg-[var(--bg-card)] border border-[var(--border-light)] rounded-xl px-3 py-2 leading-relaxed">
-            📝 {release.changelog}
-          </p>
-        )}
-
-        {release?.sha256 && (
-          <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-            <span className="font-mono truncate">SHA256: {release.sha256}</span>
-            <button
-              type="button"
-              onClick={handleCopySha}
-              className="text-[var(--accent-text)] font-bold shrink-0 cursor-pointer hover:underline"
-            >
-              {copiedSha ? 'คัดลอกแล้ว' : 'คัดลอก SHA256'}
-            </button>
-          </div>
-        )}
-      </div>
+      {downloadSection}
 
       {/* 3-Step Quick Start + Tutorial Jump */}
       <div className="space-y-2">

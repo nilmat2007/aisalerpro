@@ -24,6 +24,7 @@ import MemberTutorialVideosSection from '@/components/MemberTutorialVideosSectio
 import DesktopLicensePortalCard from '@/components/DesktopLicensePortalCard';
 import {
   isDesktopLicenseTool,
+  type DolaReleaseInfo,
   type MemberDolaLicenseInfo,
 } from '@/lib/dola-product';
 
@@ -33,12 +34,14 @@ export default function ToolGuideClient({
   loggedIn,
   userEmail = '',
   isTrial = false,
+  isAdminBypass = false,
   trialFlowUrl = '',
   initialFlowUrl = '',
   initialTutorialVideoUrl = '',
   initialTutorialVideos = [],
   lockedTutorialVideos = [],
   initialDolaLicense = null,
+  initialDolaRelease = null,
   initialTool = null,
   initialGuides = [],
   initialAllTools = [],
@@ -48,12 +51,14 @@ export default function ToolGuideClient({
   loggedIn: boolean;
   userEmail?: string;
   isTrial?: boolean;
+  isAdminBypass?: boolean;
   trialFlowUrl?: string;
   initialFlowUrl?: string;
   initialTutorialVideoUrl?: string;
   initialTutorialVideos?: ResolvedMemberTutorialVideo[];
   lockedTutorialVideos?: PublicTutorialVideoSummary[];
   initialDolaLicense?: MemberDolaLicenseInfo | null;
+  initialDolaRelease?: DolaReleaseInfo | null;
   initialTool?: any;
   initialGuides?: any[];
   initialAllTools?: any[];
@@ -338,6 +343,8 @@ export default function ToolGuideClient({
         {isUnlocked && isDesktopLicenseTool(tool) ? (
           <DesktopLicensePortalCard
             licenseInfo={initialDolaLicense}
+            latestRelease={initialDolaRelease}
+            isAdminBypass={isAdminBypass}
             toolName={tool.name}
             unlockNotice={unlockNotice}
             hasTutorialVideos={unlockedTutorialVideos.length > 0 || Boolean(embedTutorialUrl)}

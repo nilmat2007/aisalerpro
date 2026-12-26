@@ -13,6 +13,7 @@ import {
   DEFAULT_SHOWCASE_TOOLS,
 } from '@/lib/all-in-one-pricing';
 import { buildOrderApprovedEmail } from '@/lib/email';
+import { isFloatingPromoExcludedPath } from '@/components/FloatingPromoWidget';
 
 function createMockDolaSupabase(options?: { simulateMissingExtendedColumns?: boolean }) {
   const rows: any[] = [];
@@ -305,5 +306,18 @@ describe('PUP PAP DOLA Web Integration & Security Tests', () => {
       const code = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
       expect(code).not.toMatch(/(provision|revoke)DolaLicenseForOrder\(\{[\s\S]{0,300}supabaseClient:/);
     }
+  });
+
+  it('8. Floating ฿999 promo bar is hidden on /tool/puppap-dola and portal always renders download section without raw backticks', () => {
+    expect(isFloatingPromoExcludedPath('/tool/puppap-dola')).toBe(true);
+    expect(isFloatingPromoExcludedPath('/tool/puppap-drama')).toBe(false);
+
+    const portalCode = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/DesktopLicensePortalCard.tsx'),
+      'utf8'
+    );
+    expect(portalCode).not.toContain('(`PPD-...`)');
+    expect(portalCode).toContain('downloadSection');
+    expect(portalCode).toContain('/admin/dola-licenses');
   });
 });

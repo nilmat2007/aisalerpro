@@ -11,7 +11,11 @@ import {
 } from '@/lib/sanitize-tool'
 import { resolveUserToolAccess } from '@/lib/tool-access'
 import { resolveMemberTutorialVideos } from '@/lib/member-tutorial-videos'
-import { getMemberDolaLicenseInfo, isDesktopLicenseTool } from '@/lib/dola-license'
+import {
+  getLatestDolaRelease,
+  getMemberDolaLicenseInfo,
+  isDesktopLicenseTool,
+} from '@/lib/dola-license'
 import { getToolBySlug, getAllPublicToolsForShowcase } from '@/lib/tool-queries'
 import { getSanitizedGuideSections } from '@/lib/guide-data'
 import { summarizeToolMetaDescription } from '@/lib/tool-description'
@@ -78,7 +82,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
   }
 
   const loggedIn = !!user
-  const { hasAccess, isTrial, hasFullAccess } = await resolveUserToolAccess(supabase, user, tool)
+  const { hasAccess, isTrial, hasFullAccess, isAdminBypass } = await resolveUserToolAccess(supabase, user, tool)
 
   // Block public/non-owners from viewing or buying disabled / coming-soon tools
   if ((!tool.is_active || tool.is_coming_soon) && !hasAccess) {
@@ -93,14 +97,19 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
 
   const isDesktopTool = isDesktopLicenseTool(tool as unknown as Tool)
 
-  const [initialGuides, initialTutorialVideos, initialDolaLicense] = await Promise.all([
+  const [initialGuides, initialTutorialVideos, initialDolaLicense, initialDolaRelease] = await Promise.all([
     getSanitizedGuideSections(tool.id).catch(() => []),
     resolveMemberTutorialVideos(tool as unknown as Tool, hasFullAccess),
     hasFullAccess && isDesktopTool && user
       ? getMemberDolaLicenseInfo({
           userId: user.id,
           userEmail: user.email || '',
+          toolId: tool.id,
+          defaultPlan: (tool as any)?.features?.license_plan || 'lifetime',
         }).catch(() => null)
+      : Promise.resolve(null),
+    hasFullAccess && isDesktopTool
+      ? getLatestDolaRelease().catch(() => null)
       : Promise.resolve(null),
   ])
 
@@ -113,12 +122,14 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
       loggedIn={loggedIn}
       userEmail={user?.email || ''}
       isTrial={isTrial}
+      isAdminBypass={isAdminBypass}
       trialFlowUrl={getToolTrialFlowLink(sanitizedTool)}
       initialFlowUrl={getToolFlowLink(sanitizedTool)}
       initialTutorialVideoUrl={sanitizedTool.demo_video_url ? String(sanitizedTool.demo_video_url) : ''}
       initialTutorialVideos={initialTutorialVideos}
       lockedTutorialVideos={lockedTutorialVideos}
       initialDolaLicense={initialDolaLicense}
+      initialDolaRelease={initialDolaRelease}
       initialTool={sanitizedTool}
       initialGuides={initialGuides}
       initialAllTools={initialAllTools}

@@ -421,6 +421,8 @@ export async function getLatestDolaRelease(
 export async function getMemberDolaLicenseInfo(params: {
   userId: string;
   userEmail?: string | null;
+  toolId?: string | null;
+  defaultPlan?: string | null;
   supabaseClient?: SupabaseClient;
 }): Promise<MemberDolaLicenseInfo | null> {
   const sb = params.supabaseClient || getSupabaseAdmin();
@@ -474,6 +476,38 @@ export async function getMemberDolaLicenseInfo(params: {
       .order('created_at', { ascending: false })
       .limit(5);
     if (!byContact.error) pushRows(byContact.data);
+  }
+
+  // Self-heal for real paying buyers who have an approved order for this tool
+  // but missed provisioning (e.g., transient error before RLS fix)
+  if (candidates.length === 0 && params.toolId && userId) {
+    const { data: approvedOrder } = await sb
+      .from('orders')
+      .select('id, user_id, user_email')
+      .eq('tool_id', params.toolId)
+      .eq('user_id', userId)
+      .eq('status', 'approved')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (approvedOrder?.id) {
+      const healed = await provisionDolaLicenseForOrder({
+        orderId: String(approvedOrder.id),
+        userId,
+        userEmail: userEmail || String(approvedOrder.user_email || ''),
+        plan: params.defaultPlan || 'lifetime',
+        supabaseClient: sb,
+      });
+      if (healed.ok && healed.licenseId) {
+        const { data: healedRow } = await sb
+          .from('pup_pap_licenses')
+          .select('*')
+          .eq('id', healed.licenseId)
+          .maybeSingle();
+        if (healedRow) pushRows([healedRow]);
+      }
+    }
   }
 
   // Prefer the newest active key; fall back to newest key overall (so banned/expired state is clear)

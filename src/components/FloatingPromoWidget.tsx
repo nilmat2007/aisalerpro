@@ -30,7 +30,8 @@ export function isFloatingPromoExcludedPath(pathname: string | null): boolean {
     pathname.startsWith('/admin') ||
     pathname.startsWith('/login') ||
     pathname.startsWith('/auth') ||
-    pathname.startsWith('/checkout')
+    pathname.startsWith('/checkout') ||
+    pathname.startsWith('/tool/puppap-dola')
   ) {
     return true;
   }

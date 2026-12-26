@@ -11,6 +11,7 @@ export interface ResolvedToolAccess {
   hasAccess: boolean;
   isTrial: boolean;
   hasFullAccess: boolean;
+  isAdminBypass: boolean;
 }
 
 /**
@@ -23,7 +24,7 @@ export async function resolveUserToolAccess(
   tool: Pick<Tool, 'id' | 'is_active' | 'is_coming_soon'>
 ): Promise<ResolvedToolAccess> {
   if (!user) {
-    return { hasAccess: false, isTrial: false, hasFullAccess: false };
+    return { hasAccess: false, isTrial: false, hasFullAccess: false, isAdminBypass: false };
   }
 
   let hasAccess = false;
@@ -119,5 +120,6 @@ export async function resolveUserToolAccess(
     hasAccess,
     isTrial,
     hasFullAccess: hasAccess && !isTrial,
+    isAdminBypass: Boolean(adminBypass),
   };
 }
