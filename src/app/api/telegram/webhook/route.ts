@@ -390,7 +390,6 @@ async function handleApproveOrder(
       userEmail: order.user_email || '',
       customerName: order.user_email?.split('@')[0] || 'ลูกค้า PUP PAP AI',
       plan: orderedTool?.features?.license_plan || 'lifetime',
-      supabaseClient: supabase,
     })
     if (prov.ok && prov.licenseKey) {
       desktopLicenseKey = prov.licenseKey
@@ -485,7 +484,6 @@ async function handleRejectOrder(
       userId: order.user_id,
       userEmail: order.user_email || '',
       reason: 'telegram_reject',
-      supabaseClient: supabase,
     })
   }
 

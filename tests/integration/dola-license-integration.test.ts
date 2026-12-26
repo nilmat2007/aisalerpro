@@ -282,6 +282,28 @@ describe('PUP PAP DOLA Web Integration & Security Tests', () => {
       const code = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
       expect(code).toContain('requireAdmin()');
       expect(code).toContain('if (!auth.ok) return auth.response');
+      expect(code).toContain("from '@/lib/supabase/admin'");
+      expect(code).not.toContain("from '@/lib/supabase'");
+    }
+
+    // Core DOLA service must use service-role admin client (getSupabaseAdmin), never anon @/lib/supabase
+    const dolaServiceCode = fs.readFileSync(
+      path.join(process.cwd(), 'src/lib/dola-license.ts'),
+      'utf8'
+    );
+    expect(dolaServiceCode).toContain("from '@/lib/supabase/admin'");
+    expect(dolaServiceCode).not.toContain("from '@/lib/supabase'");
+
+    // Order/revoke routes must not pass the anon supabase client into DOLA provisioning/revocation
+    const hookFiles = [
+      'src/app/api/orders/route.ts',
+      'src/app/api/admin/orders/[id]/route.ts',
+      'src/app/api/telegram/webhook/route.ts',
+      'src/app/api/admin/members/[id]/revoke/route.ts',
+    ];
+    for (const rel of hookFiles) {
+      const code = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+      expect(code).not.toMatch(/(provision|revoke)DolaLicenseForOrder\(\{[\s\S]{0,300}supabaseClient:/);
     }
   });
 });

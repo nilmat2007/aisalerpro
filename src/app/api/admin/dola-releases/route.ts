@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/require-admin';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
@@ -8,6 +8,7 @@ export async function GET() {
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
 
+  const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('pup_pap_releases')
     .select('*')
@@ -29,6 +30,7 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
+    const supabase = getSupabaseAdmin();
     const body = await request.json();
     const version = String(body?.version || '').trim().replace(/^[vV]/, '');
     const downloadUrl = String(body?.downloadUrl || '').trim();

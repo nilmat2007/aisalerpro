@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/require-admin';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
@@ -12,6 +12,7 @@ export async function PATCH(
   if (!auth.ok) return auth.response;
 
   try {
+    const supabase = getSupabaseAdmin();
     const { id } = await props.params;
     const body = await request.json();
     const action = String(body?.action || '').trim();
@@ -123,6 +124,7 @@ export async function DELETE(
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
 
+  const supabase = getSupabaseAdmin();
   const { id } = await props.params;
   const { error } = await supabase.from('pup_pap_licenses').delete().eq('id', id);
 

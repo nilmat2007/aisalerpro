@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/require-admin';
 import {
   computeExpiresAtIso,
@@ -15,6 +15,7 @@ export async function GET() {
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
 
+  const supabase = getSupabaseAdmin();
   const todayBangkok = getBangkokDateString();
 
   const [licensesRes, usageTodayRes, lifetimeDailyQuota] = await Promise.all([
@@ -87,6 +88,7 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
+    const supabase = getSupabaseAdmin();
     const body = await request.json();
 
     // Action A: Update configurable daily AI quota for lifetime keys

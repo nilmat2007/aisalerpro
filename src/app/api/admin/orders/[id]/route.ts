@@ -126,7 +126,6 @@ export async function PATCH(
           userEmail: order.user_email || '',
           customerName: order.user_email?.split('@')[0] || 'ลูกค้า PUP PAP AI',
           plan: dolaPlan,
-          supabaseClient: supabase,
         });
         if (prov.ok && prov.licenseKey) {
           desktopLicenseKey = prov.licenseKey;
@@ -260,7 +259,6 @@ export async function PATCH(
           userId: order.user_id,
           userEmail: order.user_email || '',
           reason: resolvedRevokeReason,
-          supabaseClient: supabase,
         });
         revokedDesktopKeys = dolaRevoke.revokedKeys;
       }

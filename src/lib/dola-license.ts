@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { supabase as defaultSupabaseAdmin } from '@/lib/supabase';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import {
   DOLA_DEFAULT_LIFETIME_AI_QUOTA,
   DOLA_PLAN_DEFAULT_DAYS,
@@ -142,7 +142,7 @@ export async function provisionDolaLicenseForOrder(params: {
   customDays?: number | null;
   supabaseClient?: SupabaseClient;
 }): Promise<ProvisionDolaLicenseResult> {
-  const sb = params.supabaseClient || defaultSupabaseAdmin;
+  const sb = params.supabaseClient || getSupabaseAdmin();
   const orderId = String(params.orderId || '').trim();
   const plan = normalizeDolaPlan(params.plan || 'lifetime');
 
@@ -287,7 +287,7 @@ export async function revokeDolaLicenseForOrder(params: {
   reason?: string | null;
   supabaseClient?: SupabaseClient;
 }): Promise<RevokeDolaLicenseResult> {
-  const sb = params.supabaseClient || defaultSupabaseAdmin;
+  const sb = params.supabaseClient || getSupabaseAdmin();
   const orderId = String(params.orderId || '').trim();
   const userId = String(params.userId || '').trim();
   const userEmail = String(params.userEmail || '').trim().toLowerCase();
@@ -371,10 +371,11 @@ export async function revokeDolaLicenseForOrder(params: {
 }
 
 export async function getConfiguredLifetimeAiQuota(
-  sb: SupabaseClient = defaultSupabaseAdmin
+  sb?: SupabaseClient
 ): Promise<number> {
+  const client = sb || getSupabaseAdmin();
   try {
-    const { data } = await sb
+    const { data } = await client
       .from('site_settings')
       .select('value')
       .eq('key', 'dola_ai_daily_limit_lifetime')
@@ -390,9 +391,10 @@ export async function getConfiguredLifetimeAiQuota(
 }
 
 export async function getLatestDolaRelease(
-  sb: SupabaseClient = defaultSupabaseAdmin
+  sb?: SupabaseClient
 ): Promise<DolaReleaseInfo | null> {
-  const { data, error } = await sb
+  const client = sb || getSupabaseAdmin();
+  const { data, error } = await client
     .from('pup_pap_releases')
     .select('*')
     .order('published_at', { ascending: false })
@@ -421,7 +423,7 @@ export async function getMemberDolaLicenseInfo(params: {
   userEmail?: string | null;
   supabaseClient?: SupabaseClient;
 }): Promise<MemberDolaLicenseInfo | null> {
-  const sb = params.supabaseClient || defaultSupabaseAdmin;
+  const sb = params.supabaseClient || getSupabaseAdmin();
   const userId = String(params.userId || '').trim();
   const userEmail = String(params.userEmail || '').trim().toLowerCase();
 

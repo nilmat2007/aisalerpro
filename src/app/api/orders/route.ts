@@ -266,7 +266,6 @@ export async function POST(request: Request) {
           userEmail: user.email || '',
           customerName,
           plan: dolaPlan,
-          supabaseClient: supabaseAdmin,
         });
         if (prov.ok && prov.licenseKey) {
           desktopLicenseKey = prov.licenseKey;

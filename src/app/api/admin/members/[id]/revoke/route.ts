@@ -77,7 +77,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
             userId: memberId,
             userEmail: profile?.email || '',
             reason: revokeReason,
-            supabaseClient: supabase,
           })
         }
         invalidateBundleSyncCache(memberId)
@@ -168,7 +167,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         userId: memberId,
         userEmail: profile?.email || '',
         reason: revokeReason,
-        supabaseClient: supabase,
       })
     }
 
