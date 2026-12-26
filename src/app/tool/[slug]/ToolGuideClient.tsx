@@ -21,6 +21,11 @@ import {
 } from '@/lib/sanitize-tool';
 import { parseStructuredDescription } from '@/lib/tool-description';
 import MemberTutorialVideosSection from '@/components/MemberTutorialVideosSection';
+import DesktopLicensePortalCard from '@/components/DesktopLicensePortalCard';
+import {
+  isDesktopLicenseTool,
+  type MemberDolaLicenseInfo,
+} from '@/lib/dola-product';
 
 export default function ToolGuideClient({
   slug,
@@ -33,6 +38,7 @@ export default function ToolGuideClient({
   initialTutorialVideoUrl = '',
   initialTutorialVideos = [],
   lockedTutorialVideos = [],
+  initialDolaLicense = null,
   initialTool = null,
   initialGuides = [],
   initialAllTools = [],
@@ -47,6 +53,7 @@ export default function ToolGuideClient({
   initialTutorialVideoUrl?: string;
   initialTutorialVideos?: ResolvedMemberTutorialVideo[];
   lockedTutorialVideos?: PublicTutorialVideoSummary[];
+  initialDolaLicense?: MemberDolaLicenseInfo | null;
   initialTool?: any;
   initialGuides?: any[];
   initialAllTools?: any[];
@@ -327,8 +334,16 @@ export default function ToolGuideClient({
           </div>
         )}
 
-        {/* Unlocked Direct Launch Card */}
-        {isUnlocked && (
+        {/* Unlocked Direct Launch Card (Desktop License Portal vs Google Flow Link) */}
+        {isUnlocked && isDesktopLicenseTool(tool) ? (
+          <DesktopLicensePortalCard
+            licenseInfo={initialDolaLicense}
+            toolName={tool.name}
+            unlockNotice={unlockNotice}
+            hasTutorialVideos={unlockedTutorialVideos.length > 0 || Boolean(embedTutorialUrl)}
+            tutorialVideoCount={unlockedTutorialVideos.length}
+          />
+        ) : isUnlocked ? (
           <div className="mt-6 w-full max-w-xl puppap-card p-5 border-2 border-emerald-500/50 text-center space-y-3">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-700 text-white">
               <span>✓</span>
@@ -366,7 +381,7 @@ export default function ToolGuideClient({
               </div>
             )}
           </div>
-        )}
+        ) : null}
 
         {/* Returning Customer & Unlock / Purchase Banner for non-unlocked users */}
         {!isUnlocked && (
@@ -424,16 +439,28 @@ export default function ToolGuideClient({
                   </div>
                 )}
 
-                {/* Visual Layer All-in-One 999 Upsell (Hidden if user already unlocked this tool) */}
-                <div className="pt-2 text-left">
-                  <AllInOneUpsellBanner
-                    variant="compact"
-                    tools={allTools}
-                    currentToolSlug={slug}
-                    dismissPersistence="day"
-                    source="tool_page"
-                  />
-                </div>
+                {isDesktopLicenseTool(tool) ? (
+                  <div className="mt-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-left space-y-1.5">
+                    <div className="text-xs sm:text-sm font-black text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                      <span>💻</span>
+                      <span>โปรแกรมติดตั้งบน Windows 10/11 (.exe) — แยกขายจากแพ็กเหมา ฿999</span>
+                    </div>
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                      รับ <strong>License Key (PPD-XXXX-XXXX-XXXX)</strong> และลิงก์ดาวน์โหลดอัตโนมัติทันทีหลังชำระเงิน · แถมโควต้า AI กลาง <strong>15 ครั้ง/วัน</strong> (โหมดฟรี Chrome CDP และใส่ API Key ส่วนตัวใช้ได้ไม่จำกัด) · อัปเดตเวอร์ชันใหม่ฟรีตลอดชีพ
+                    </p>
+                  </div>
+                ) : (
+                  /* Visual Layer All-in-One 999 Upsell (Hidden for standalone desktop apps & unlocked users) */
+                  <div className="pt-2 text-left">
+                    <AllInOneUpsellBanner
+                      variant="compact"
+                      tools={allTools}
+                      currentToolSlug={slug}
+                      dismissPersistence="day"
+                      source="tool_page"
+                    />
+                  </div>
+                )}
               </div>
             )}
 

@@ -5,6 +5,7 @@ import { sendEmail, buildTrialFollowUpEmail, buildOrderApprovedEmail, buildOrder
 import { processTrialFollowUps } from '@/lib/trial-followup'
 import { broadcastFBSmart } from '@/lib/facebook'
 import { approveOrderAndGrantBundle, COURSE_LESSON_COUNT, isAllInOneSlug, revokeCourseBundleEntitlements } from '@/lib/course-bundle'
+import { isDesktopLicenseTool, provisionDolaLicenseForOrder, revokeDolaLicenseForOrder } from '@/lib/dola-license'
 
 export async function POST(request: Request) {
   try {
@@ -354,7 +355,7 @@ async function handleApproveOrder(
   // Get order
   const { data: order } = await supabase
     .from('orders')
-    .select('id, user_id, user_email, tool_id, amount, status, license_key_id, tools(name, slug, price)')
+    .select('id, user_id, user_email, tool_id, amount, status, license_key_id, tools(name, slug, price, features)')
     .eq('id', orderId)
     .single()
 
@@ -379,13 +380,32 @@ async function handleApproveOrder(
     return NextResponse.json({ ok: true })
   }
 
-  const keyStr = grantRes.key_code || ''
-  const isAllInOneOrder = isAllInOneSlug((order as any).tools?.slug)
+  const orderedTool = (order as any).tools
+  const isDesktopOrder = isDesktopLicenseTool(orderedTool)
+  let desktopLicenseKey: string | null = null
+  if (isDesktopOrder) {
+    const prov = await provisionDolaLicenseForOrder({
+      orderId,
+      userId: order.user_id,
+      userEmail: order.user_email || '',
+      customerName: order.user_email?.split('@')[0] || 'ลูกค้า PUP PAP AI',
+      plan: orderedTool?.features?.license_plan || 'lifetime',
+      supabaseClient: supabase,
+    })
+    if (prov.ok && prov.licenseKey) {
+      desktopLicenseKey = prov.licenseKey
+    }
+  }
+
+  const keyStr = desktopLicenseKey || grantRes.key_code || ''
+  const isAllInOneOrder = isAllInOneSlug(orderedTool?.slug)
   await answerCallback(
     callbackId,
     isAllInOneOrder
       ? '✅ อนุมัติสำเร็จ! ปลดล็อกครบทั้งคอร์สเรียน + เครื่องมือ AI ทั้งหมดแล้ว'
-      : '✅ อนุมัติสำเร็จ! ลูกค้าเข้าเรียนและใช้ 2 AI Tools แถมฟรีได้ทันที'
+      : isDesktopOrder && desktopLicenseKey
+      ? `✅ อนุมัติสำเร็จ! ออกคีย์ Windows ${desktopLicenseKey} แล้ว`
+      : '✅ อนุมัติสำเร็จ! ลูกค้าเข้าใช้งานได้ทันที'
   )
 
   // Send approval email to customer (awaited so serverless does not terminate early)
@@ -393,25 +413,28 @@ async function handleApproveOrder(
     const emailHtml = buildOrderApprovedEmail({
       customerName: order.user_email.split('@')[0],
       toolName: isAllInOneOrder
-        ? `${(order as any).tools?.name || 'แพ็กเกจเหมาๆ ปุ๊บ ปั๊บ 999'} (ปลดล็อกครบคอร์สเรียน + เครื่องมือ AI ทั้งหมด)`
+        ? `${orderedTool?.name || 'แพ็กเกจเหมาๆ ปุ๊บ ปั๊บ 999'} (ปลดล็อกครบคอร์สเรียน + เครื่องมือ AI ทั้งหมด)`
         : grantRes.is_bundle
-        ? `${(order as any).tools?.name || 'คอร์สเรียน AI'} (+ แถมฟรี 2 AI Tools ในชุดโปรโมชัน)`
-        : (order as any).tools?.name || 'เครื่องมือ AI',
-      toolSlug: (order as any).tools?.slug || '',
+        ? `${orderedTool?.name || 'คอร์สเรียน AI'} (+ แถมฟรี 2 AI Tools ในชุดโปรโมชัน)`
+        : orderedTool?.name || 'เครื่องมือ AI',
+      toolSlug: orderedTool?.slug || '',
       keyCode: keyStr,
-      amount: order.amount || (order as any).tools?.price || '',
+      amount: order.amount || orderedTool?.price || '',
+      isDesktopApp: isDesktopOrder,
     })
     await sendEmail({
       to: order.user_email,
-      subject: `✅ คำสั่งซื้อ ${(order as any).tools?.name || 'เครื่องมือ AI'} ของคุณได้รับการอนุมัติแล้ว — PUP PAP AI`,
+      subject: `✅ คำสั่งซื้อ ${orderedTool?.name || 'เครื่องมือ AI'} ของคุณได้รับการอนุมัติแล้ว — PUP PAP AI`,
       html: emailHtml,
     }).catch(err => console.error('Telegram approve send email error:', err))
   }
 
   // Update message
-  const toolName = (order as any).tools?.name || 'ไม่ระบุ'
+  const toolName = orderedTool?.name || 'ไม่ระบุ'
   const bundleNote = isAllInOneOrder
     ? `\n👑 <b>ปลดล็อกครบทุกอย่าง (คอร์สเรียน ${COURSE_LESSON_COUNT} บท + เครื่องมือ AI ทั้งหมด)</b>`
+    : isDesktopOrder
+    ? `\n💻 <b>ออกคีย์โปรแกรม Windows (PUP PAP DOLA) อัตโนมัติแล้ว</b>`
     : grantRes.is_bundle
     ? `\n🎁 <b>ปลดล็อกครบชุด 3 รายการ (คอร์ส + 2 AI Tools)</b>`
     : ''
@@ -438,7 +461,7 @@ async function handleRejectOrder(
 ) {
   const { data: order } = await supabase
     .from('orders')
-    .select('id, user_id, user_email, tool_id, status, tools(name, slug)')
+    .select('id, user_id, user_email, tool_id, status, tools(name, slug, features)')
     .eq('id', orderId)
     .single()
 
@@ -455,6 +478,16 @@ async function handleRejectOrder(
     reason: `${defaultRejectNote} (by telegram:${chatId})`,
     revokeReason: 'admin_revoke',
   })
+
+  if (isDesktopLicenseTool((order as any).tools)) {
+    await revokeDolaLicenseForOrder({
+      orderId,
+      userId: order.user_id,
+      userEmail: order.user_email || '',
+      reason: 'telegram_reject',
+      supabaseClient: supabase,
+    })
+  }
 
   await answerCallback(callbackId, '❌ ปฏิเสธแล้ว (แจ้งให้ลูกค้าแนบสลิปใหม่ทันที)')
 

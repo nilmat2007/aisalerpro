@@ -1006,8 +1006,8 @@ export default function CheckoutClient({
                 </div>
               </div>
 
-              {/* Below-QR Collapsible 1-Line All-in-One ฿999 Upsell Teaser */}
-              {!isAllInOne && !upsellPricing.isEmpty && (
+              {/* Below-QR Collapsible 1-Line All-in-One ฿999 Upsell Teaser (hidden for standalone excluded products like PUP PAP DOLA) */}
+              {!isAllInOne && !upsellPricing.isEmpty && upsellPricing.isCurrentToolEligible && (
                 <div className="rounded-2xl border-2 border-amber-400/70 bg-amber-500/10 overflow-hidden" data-testid="checkout-below-qr-upsell">
                   <button
                     type="button"

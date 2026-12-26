@@ -21,6 +21,10 @@ import {
   isAllInOneSlug,
   isCourseBundleSlug,
 } from '@/lib/course-bundle';
+import {
+  isDesktopLicenseTool,
+  provisionDolaLicenseForOrder,
+} from '@/lib/dola-license';
 
 export async function POST(request: Request) {
   const requestId = extractRequestId(request);
@@ -60,7 +64,7 @@ export async function POST(request: Request) {
           .maybeSingle(),
         supabaseAdmin
           .from('tools')
-          .select('id, name, slug, price, is_active, is_coming_soon')
+          .select('id, name, slug, price, is_active, is_coming_soon, features')
           .eq('id', toolId)
           .single(),
         supabaseAdmin
@@ -252,12 +256,34 @@ export async function POST(request: Request) {
       }).catch((err) => console.error('[CAPI] Auto-approve Purchase error:', err));
 
       const isAllInOneOrder = isAllInOneSlug(toolInfo?.slug);
+      const isDesktopOrder = isDesktopLicenseTool(toolInfo);
+      let desktopLicenseKey: string | null = null;
+      if (isDesktopOrder) {
+        const dolaPlan = (toolInfo as any)?.features?.license_plan || 'lifetime';
+        const prov = await provisionDolaLicenseForOrder({
+          orderId: targetOrderId,
+          userId: user.id,
+          userEmail: user.email || '',
+          customerName,
+          plan: dolaPlan,
+          supabaseClient: supabaseAdmin,
+        });
+        if (prov.ok && prov.licenseKey) {
+          desktopLicenseKey = prov.licenseKey;
+        } else {
+          console.error('[POST /api/orders] DOLA desktop license provisioning failed:', prov.error);
+        }
+      }
+
+      const resolvedKeyCode = desktopLicenseKey || grantResult.key_code || '';
       const tasks: Promise<any>[] = [
         notifyAiAutoApprovedOrder(
           customerName,
           user.email || '',
           isAllInOneOrder
             ? `${toolName} (👑 ปลดล็อกครบคอร์สเรียน + เครื่องมือ AI ทั้งหมด)`
+            : isDesktopOrder && desktopLicenseKey
+            ? `${toolName} (🔑 คีย์ Windows: ${desktopLicenseKey})`
             : grantResult.is_bundle
             ? `${toolName} (+ แถมฟรี 2 AI Tools ในชุดโปรโมชัน)`
             : toolName,
@@ -276,8 +302,9 @@ export async function POST(request: Request) {
             ? `${toolName} (พร้อมปลดล็อกฟรี PUP PAP Fashion Studio + PUPPAP AI UGC Product)`
             : toolName,
           toolSlug: toolInfo?.slug || '',
-          keyCode: grantResult.key_code || '',
+          keyCode: resolvedKeyCode,
           amount: `${expectedAmount.toLocaleString()} บาท`,
+          isDesktopApp: isDesktopOrder,
         });
         tasks.push(
           sendEmail({
@@ -296,7 +323,8 @@ export async function POST(request: Request) {
           id: targetOrderId,
           status: 'approved',
           license_key_id: grantResult.license_key_id,
-          key_code: grantResult.key_code,
+          key_code: resolvedKeyCode,
+          desktop_license_key: desktopLicenseKey,
           is_bundle: grantResult.is_bundle,
           granted_slugs: grantResult.granted_slugs || [toolInfo?.slug],
           ai_verified: true,

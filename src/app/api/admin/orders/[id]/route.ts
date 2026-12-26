@@ -14,6 +14,11 @@ import {
   isAllInOneSlug,
   type BundleErrorCode,
 } from '@/lib/course-bundle';
+import {
+  isDesktopLicenseTool,
+  provisionDolaLicenseForOrder,
+  revokeDolaLicenseForOrder,
+} from '@/lib/dola-license';
 
 export async function PATCH(
   request: Request,
@@ -105,12 +110,31 @@ export async function PATCH(
         );
       }
 
-      const keyCode = grantRes.key_code || '';
       const { data: toolInfo } = await supabase
         .from('tools')
-        .select('name, slug, price')
+        .select('name, slug, price, features')
         .eq('id', order.tool_id)
         .single();
+
+      const isDesktopOrder = isDesktopLicenseTool(toolInfo);
+      let desktopLicenseKey: string | null = null;
+      if (isDesktopOrder) {
+        const dolaPlan = (toolInfo as any)?.features?.license_plan || 'lifetime';
+        const prov = await provisionDolaLicenseForOrder({
+          orderId: id,
+          userId: order.user_id,
+          userEmail: order.user_email || '',
+          customerName: order.user_email?.split('@')[0] || 'ลูกค้า PUP PAP AI',
+          plan: dolaPlan,
+          supabaseClient: supabase,
+        });
+        if (prov.ok && prov.licenseKey) {
+          desktopLicenseKey = prov.licenseKey;
+        } else {
+          console.error('[PATCH /api/admin/orders] DOLA license provisioning failed:', prov.error);
+        }
+      }
+      const keyCode = desktopLicenseKey || grantRes.key_code || '';
 
       if (!grantRes.already_approved) {
         const numericOrderValue =
@@ -132,6 +156,8 @@ export async function PATCH(
           order.user_email,
           isAllInOneOrder
             ? `${toolInfo?.name || 'ไม่ระบุ'} (👑 ปลดล็อกครบคอร์สเรียน + เครื่องมือ AI ทั้งหมด)`
+            : isDesktopOrder && desktopLicenseKey
+            ? `${toolInfo?.name || 'ไม่ระบุ'} (🔑 คีย์ Windows: ${desktopLicenseKey})`
             : grantRes.is_bundle
             ? `${toolInfo?.name || 'ไม่ระบุ'} (+ แถมฟรี 2 AI Tools ในชุดโปรโมชัน)`
             : toolInfo?.name || 'ไม่ระบุ'
@@ -148,6 +174,7 @@ export async function PATCH(
             toolSlug: toolInfo?.slug || '',
             keyCode,
             amount: order.amount || toolInfo?.price || '',
+            isDesktopApp: isDesktopOrder,
           });
           await sendEmail({
             to: order.user_email,
@@ -162,6 +189,7 @@ export async function PATCH(
           ok: true,
           success: true,
           keyCode,
+          desktopLicenseKey,
           isBundle: grantRes.is_bundle,
           grantedSlugs: grantRes.granted_slugs,
           alreadyApproved: grantRes.already_approved,
@@ -218,9 +246,24 @@ export async function PATCH(
 
       const { data: toolInfo } = await supabase
         .from('tools')
-        .select('name, slug, price')
+        .select('name, slug, price, features')
         .eq('id', order.tool_id)
         .single();
+
+      const keptActiveViaOrderId = revokeRes.kept_active_via_order_id || null;
+
+      // Auto-ban linked desktop license key (`PPD-...`) when order is revoked/refunded
+      let revokedDesktopKeys: string[] = [];
+      if (isDesktopLicenseTool(toolInfo) && !keptActiveViaOrderId) {
+        const dolaRevoke = await revokeDolaLicenseForOrder({
+          orderId: id,
+          userId: order.user_id,
+          userEmail: order.user_email || '',
+          reason: resolvedRevokeReason,
+          supabaseClient: supabase,
+        });
+        revokedDesktopKeys = dolaRevoke.revokedKeys;
+      }
 
       if (action === 'revoke' || action === 'refund' || order.status === 'approved') {
         const numericRefundValue =
@@ -237,7 +280,6 @@ export async function PATCH(
         }).catch((err) => console.error('[CAPI] RefundRequest error:', err));
       }
 
-      const keptActiveViaOrderId = revokeRes.kept_active_via_order_id || null;
       const adminMessage = keptActiveViaOrderId
         ? formatSharedKeyRevokeMessage({
             revokeReason: revokeRes.revoke_reason || resolvedRevokeReason,
@@ -270,6 +312,7 @@ export async function PATCH(
           adminMessage,
           revokedSlugs: revokeRes.revoked_slugs || [],
           retainedSlugs: revokeRes.retained_slugs || [],
+          revokedDesktopKeys,
           requestId,
         },
         { status: 200, headers: { 'X-Request-Id': requestId } }

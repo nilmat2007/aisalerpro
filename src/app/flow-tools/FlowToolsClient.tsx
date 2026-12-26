@@ -59,6 +59,7 @@ export default function FlowToolsClient({
 
   const categories = [
     { id: 'all', label: 'ทั้งหมด', icon: '❖' },
+    { id: 'desktop_app', label: '💻 โปรแกรม Windows', icon: '💻' },
     { id: 'hardsell', label: '📢 คลิปขายสินค้า / Ads', icon: '📢' },
     { id: 'film', label: '🎬 ละครสั้น / ซีรีส์', icon: '🎬' },
     { id: 'podcast', label: '🎙️ พอดแคสต์ AI', icon: '🎙️' },

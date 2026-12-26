@@ -16,7 +16,7 @@ export const COURSE_BUNDLE_BONUS_TOOL_SLUGS = [
 export const ALL_IN_ONE_SLUG = 'puppap-all-in-one' as const;
 export const ALL_IN_ONE_TOOL_ID = '422e791a-a8f5-4821-9ae2-097adfcfa4d5' as const;
 
-export const EXCLUDED_FROM_ALL_IN_ONE_SLUGS: readonly string[] = [];
+export const EXCLUDED_FROM_ALL_IN_ONE_SLUGS: readonly string[] = ['puppap-dola'];
 
 export type CourseBundleSlug = (typeof COURSE_BUNDLE_SLUGS)[number];
 
@@ -131,6 +131,7 @@ const SHORT_TITLE_MAP: Record<string, string> = {
   'puppap-talking-3d': 'สิ่งของ & อวัยวะ 3D',
   'puppap-transformer-mecha': 'หุ่นรบ & แปลงร่าง',
   'puppap-story-theatre': 'เรื่องผี & นิทานธรรมะ',
+  'puppap-dola': 'โปรแกรม DOLA PC',
 };
 
 // ตรงกับข้อมูลจริงในตาราง public.tools บน Supabase 100% (ไม่มี dead features.original_price)

@@ -35,6 +35,7 @@ export default function AdminSidebar() {
     { name: 'จัดการเครื่องมือ', href: '/admin/tools', icon: '🔧' },
     { name: 'จัดการคอร์สเรียน', href: '/admin/courses', icon: '🎓' },
     { name: 'License Keys', href: '/admin/licenses', icon: '🔑' },
+    { name: 'PUP PAP DOLA', href: '/admin/dola-licenses', icon: '💻' },
     { name: 'คำสั่งซื้อ', href: '/admin/orders', icon: '🛒' },
     { name: 'สมาชิก', href: '/admin/members', icon: '👥' },
     { name: 'ประกาศ', href: '/admin/announcements', icon: '📢' },

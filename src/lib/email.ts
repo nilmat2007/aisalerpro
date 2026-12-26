@@ -190,6 +190,7 @@ export interface OrderApprovedEmailOptions {
   toolSlug?: string
   keyCode?: string
   amount?: string | number
+  isDesktopApp?: boolean
 }
 
 export function buildOrderApprovedEmail({
@@ -198,8 +199,10 @@ export function buildOrderApprovedEmail({
   toolSlug,
   keyCode,
   amount,
+  isDesktopApp,
 }: OrderApprovedEmailOptions) {
   const isCourse = toolSlug === 'tiktok-ai-affiliate'
+  const isDesktop = Boolean(isDesktopApp || toolSlug === 'puppap-dola')
   const actionUrl = isCourse
     ? `https://puppapai.vercel.app/course/${toolSlug}`
     : toolSlug
@@ -235,7 +238,11 @@ export function buildOrderApprovedEmail({
       </h2>
 
       <p style="color:#cbd5e1; font-size:15px; line-height:1.7; margin:0 0 20px 0;">
-        ทีมงานได้ทำการตรวจสอบสลิปและ <b>อนุมัติคำสั่งซื้อให้คุณเรียบร้อยแล้ว</b> พร้อมทั้งผูกสิทธิ์การใช้งานตลอดชีพเข้ากับบัญชีอีเมลนี้ของคุณแบบอัตโนมัติ คุณสามารถกดเข้าใช้งานได้ทันทีโดยไม่ต้องกรอกรหัสใดๆ เพิ่มเติมครับ
+        ${
+          isDesktop
+            ? 'ทีมงานได้ตรวจสอบสลิปและ <b>อนุมัติคำสั่งซื้อพร้อมออก License Key ส่วนตัวสำหรับโปรแกรม Windows</b> ให้คุณเรียบร้อยแล้วครับ สามารถกดปุ่มด้านล่างเพื่อดาวน์โหลดไฟล์ติดตั้ง (.exe) และนำ License Key ไปกรอกเปิดใช้งานในโปรแกรมได้ทันที'
+            : 'ทีมงานได้ทำการตรวจสอบสลิปและ <b>อนุมัติคำสั่งซื้อให้คุณเรียบร้อยแล้ว</b> พร้อมทั้งผูกสิทธิ์การใช้งานตลอดชีพเข้ากับบัญชีอีเมลนี้ของคุณแบบอัตโนมัติ คุณสามารถกดเข้าใช้งานได้ทันทีโดยไม่ต้องกรอกรหัสใดๆ เพิ่มเติมครับ'
+        }
       </p>
 
       <!-- Details Box -->
@@ -249,8 +256,12 @@ export function buildOrderApprovedEmail({
         </div>` : ''}
         ${keyCode ? `
         <div style="color:#94a3b8; font-size:13px; margin-top:10px; padding-top:10px; border-top:1px dashed #1e293b;">
-          🔑 รหัส License Key อ้างอิง: <span style="font-family:monospace; color:#38bdf8; font-weight:700; background:#0f172a; padding:3px 8px; border-radius:6px; border:1px solid #0284c733;">${keyCode}</span>
-          <div style="color:#64748b; font-size:11px; margin-top:4px;">(ระบบผูกสิทธิ์เข้าบัญชีให้อัตโนมัติแล้ว รหัสนี้เก็บไว้เป็นหลักฐานคำสั่งซื้อ)</div>
+          🔑 ${isDesktop ? 'License Key สำหรับกรอกในโปรแกรม Windows:' : 'รหัส License Key อ้างอิง:'} <span style="font-family:monospace; color:${isDesktop ? '#fbbf24' : '#38bdf8'}; font-weight:800; font-size:${isDesktop ? '16px' : '13px'}; background:#0f172a; padding:4px 10px; border-radius:6px; border:1px solid ${isDesktop ? '#f59e0b66' : '#0284c733'}; display:inline-block; margin-top:4px;">${keyCode}</span>
+          <div style="color:#94a3b8; font-size:11px; margin-top:6px;">${
+            isDesktop
+              ? '(กรอกรหัสนี้ในโปรแกรม PUP PAP DOLA เพื่อผูกสิทธิ์กับเครื่องของคุณทันที — หากเปลี่ยนคอมภายหลังแจ้งแอดมินกด Reset HWID ได้ครับ)'
+              : '(ระบบผูกสิทธิ์เข้าบัญชีให้อัตโนมัติแล้ว รหัสนี้เก็บไว้เป็นหลักฐานคำสั่งซื้อ)'
+          }</div>
         </div>` : ''}
       </div>
 
@@ -258,7 +269,7 @@ export function buildOrderApprovedEmail({
       <div style="text-align:center; margin-bottom:20px;">
         <a href="${actionUrl}" 
            style="display:inline-block; background:linear-gradient(135deg, #10b981 0%, #059669 100%); color:#ffffff; font-size:16px; font-weight:700; text-decoration:none; padding:15px 36px; border-radius:12px; box-shadow:0 6px 20px rgba(16, 185, 129, 0.4);">
-          🚀 กดตรงนี้เพื่อเข้าใช้งาน ${toolName} ทันที
+          ${isDesktop ? '⬇️ กดตรงนี้เพื่อดาวน์โหลดโปรแกรม & ดู License Key' : `🚀 กดตรงนี้เพื่อเข้าใช้งาน ${toolName} ทันที`}
         </a>
       </div>
 

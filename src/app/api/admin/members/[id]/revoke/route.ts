@@ -7,6 +7,7 @@ import {
   invalidateBundleSyncCache,
   type RevokeReason,
 } from '@/lib/course-bundle'
+import { isDesktopLicenseTool, revokeDolaLicenseForOrder } from '@/lib/dola-license'
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdmin()
@@ -47,6 +48,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const isBundleTool = bundleInfo.bundleIds.includes(userTool.tool_id)
     const targetToolIds = isBundleTool ? bundleInfo.bundleIds : [userTool.tool_id]
 
+    // ดึงข้อมูลเครื่องมือเพื่อตรวจว่าเป็น Desktop App หรือไม่
+    const { data: revokedToolRow } = await supabase
+      .from('tools')
+      .select('id, slug, features')
+      .eq('id', userTool.tool_id)
+      .maybeSingle()
+
+    const isDesktopTool = isDesktopLicenseTool(revokedToolRow)
+
     // หากมี order ที่ผูกกับ license_key_id นี้ ให้เรียก revokeCourseBundleEntitlements เพื่อรักษาความสอดคล้องของ bundle & surviving keys
     if (userTool.license_key_id) {
       const { data: linkedOrder } = await supabase
@@ -61,6 +71,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           adminNote: 'แอดมินยกเลิกสิทธิ์การใช้งาน (Revoked)',
           revokeReason,
         })
+        if (isDesktopTool && !rpcRes.keptActiveViaOrderId) {
+          await revokeDolaLicenseForOrder({
+            orderId: linkedOrder.id,
+            userId: memberId,
+            userEmail: profile?.email || '',
+            reason: revokeReason,
+            supabaseClient: supabase,
+          })
+        }
         invalidateBundleSyncCache(memberId)
         if (rpcRes.success) {
           return NextResponse.json({
@@ -141,6 +160,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         .from('user_trials')
         .update({ status: isStillValid ? 'active' : 'expired' })
         .eq('id', t.id)
+    }
+
+    if (isDesktopTool) {
+      await revokeDolaLicenseForOrder({
+        orderId: null,
+        userId: memberId,
+        userEmail: profile?.email || '',
+        reason: revokeReason,
+        supabaseClient: supabase,
+      })
     }
 
     invalidateBundleSyncCache(memberId)

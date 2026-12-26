@@ -1,0 +1,135 @@
+import { NextResponse } from 'next/server';
+import { supabase } from '@/lib/supabase';
+import { requireAdmin } from '@/lib/auth/require-admin';
+
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
+
+export async function GET() {
+  const auth = await requireAdmin();
+  if (!auth.ok) return auth.response;
+
+  const { data, error } = await supabase
+    .from('pup_pap_releases')
+    .select('*')
+    .order('published_at', { ascending: false })
+    .limit(30);
+
+  if (error) {
+    return NextResponse.json(
+      { error: error.message },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  return NextResponse.json({ releases: data || [] }, { headers: NO_STORE_HEADERS });
+}
+
+export async function POST(request: Request) {
+  const auth = await requireAdmin();
+  if (!auth.ok) return auth.response;
+
+  try {
+    const body = await request.json();
+    const version = String(body?.version || '').trim().replace(/^[vV]/, '');
+    const downloadUrl = String(body?.downloadUrl || '').trim();
+    const sha256 = String(body?.sha256 || '').trim().toLowerCase();
+    const changelogRaw = String(body?.changelog || '').trim();
+    const forceUpdate = Boolean(body?.forceUpdate);
+
+    if (!/^\d+\.\d+\.\d+$/.test(version)) {
+      return NextResponse.json(
+        { error: 'รูปแบบเวอร์ชันต้องเป็น X.Y.Z เช่น 1.0.0 หรือ 1.1.0' },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    if (downloadUrl) {
+      let parsed: URL;
+      try {
+        parsed = new URL(downloadUrl);
+      } catch {
+        return NextResponse.json(
+          { error: 'ลิงก์ดาวน์โหลดไม่ถูกต้อง' },
+          { status: 400, headers: NO_STORE_HEADERS }
+        );
+      }
+      if (parsed.protocol !== 'https:') {
+        return NextResponse.json(
+          { error: 'ลิงก์ดาวน์โหลดอัปเดตต้องเป็น HTTPS เท่านั้น (https://...)' },
+          { status: 400, headers: NO_STORE_HEADERS }
+        );
+      }
+    }
+
+    if (sha256 && !/^[0-9a-f]{64}$/.test(sha256)) {
+      return NextResponse.json(
+        { error: 'SHA256 ต้องเป็นรหัส Hex 64 ตัวอักษร (หรือเว้นว่าง)' },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    // Ensure changelog includes SHA256 marker so even older schema / license_manager.py regex picks it up
+    const changelogWithSha =
+      sha256 && !changelogRaw.toLowerCase().includes(sha256)
+        ? `${changelogRaw ? `${changelogRaw}\n` : ''}SHA256: ${sha256}`
+        : changelogRaw;
+
+    const nowIso = new Date().toISOString();
+    const extendedPayload = {
+      version,
+      download_url: downloadUrl,
+      changelog: changelogWithSha,
+      sha256,
+      force_update: forceUpdate,
+      published_at: nowIso,
+    };
+
+    let res = await supabase
+      .from('pup_pap_releases')
+      .upsert(extendedPayload, { onConflict: 'version' })
+      .select('*')
+      .single();
+
+    if (
+      res.error &&
+      (res.error.code === 'PGRST204' ||
+        res.error.code === '42703' ||
+        /column .* does not exist/i.test(res.error.message || ''))
+    ) {
+      res = await supabase
+        .from('pup_pap_releases')
+        .upsert(
+          {
+            version,
+            download_url: downloadUrl,
+            changelog: changelogWithSha,
+            force_update: forceUpdate,
+            published_at: nowIso,
+          },
+          { onConflict: 'version' }
+        )
+        .select('*')
+        .single();
+    }
+
+    if (res.error) {
+      return NextResponse.json(
+        { error: res.error.message },
+        { status: 500, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    // Keep public `tools.version` for `puppap-dola` in sync automatically
+    await supabase
+      .from('tools')
+      .update({ version: `v${version}`, updated_at: nowIso })
+      .eq('slug', 'puppap-dola');
+
+    return NextResponse.json({ ok: true, release: res.data }, { headers: NO_STORE_HEADERS });
+  } catch (err: any) {
+    return NextResponse.json(
+      { error: err?.message || 'Internal Server Error' },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
+  }
+}

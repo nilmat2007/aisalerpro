@@ -11,6 +11,7 @@ import {
 } from '@/lib/sanitize-tool'
 import { resolveUserToolAccess } from '@/lib/tool-access'
 import { resolveMemberTutorialVideos } from '@/lib/member-tutorial-videos'
+import { getMemberDolaLicenseInfo, isDesktopLicenseTool } from '@/lib/dola-license'
 import { getToolBySlug, getAllPublicToolsForShowcase } from '@/lib/tool-queries'
 import { getSanitizedGuideSections } from '@/lib/guide-data'
 import { summarizeToolMetaDescription } from '@/lib/tool-description'
@@ -90,9 +91,17 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
     isTrial,
   })
 
-  const [initialGuides, initialTutorialVideos] = await Promise.all([
+  const isDesktopTool = isDesktopLicenseTool(tool as unknown as Tool)
+
+  const [initialGuides, initialTutorialVideos, initialDolaLicense] = await Promise.all([
     getSanitizedGuideSections(tool.id).catch(() => []),
     resolveMemberTutorialVideos(tool as unknown as Tool, hasFullAccess),
+    hasFullAccess && isDesktopTool && user
+      ? getMemberDolaLicenseInfo({
+          userId: user.id,
+          userEmail: user.email || '',
+        }).catch(() => null)
+      : Promise.resolve(null),
   ])
 
   const lockedTutorialVideos = getPublicTutorialVideoSummaries(sanitizedTool)
@@ -109,6 +118,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
       initialTutorialVideoUrl={sanitizedTool.demo_video_url ? String(sanitizedTool.demo_video_url) : ''}
       initialTutorialVideos={initialTutorialVideos}
       lockedTutorialVideos={lockedTutorialVideos}
+      initialDolaLicense={initialDolaLicense}
       initialTool={sanitizedTool}
       initialGuides={initialGuides}
       initialAllTools={initialAllTools}
