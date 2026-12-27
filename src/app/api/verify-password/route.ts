@@ -5,6 +5,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { sanitizeToolForPublic, type Tool } from '@/lib/sanitize-tool';
 import { resolveMemberTutorialVideos } from '@/lib/member-tutorial-videos';
 import { isDesktopLicenseTool } from '@/lib/dola-product';
+import { getLatestDolaRelease, getMemberDolaLicenseInfo } from '@/lib/dola-license';
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_ATTEMPTS = 5;
@@ -420,7 +421,7 @@ export async function POST(request: Request) {
             }
           }
 
-          await supabase.from('user_tools').upsert(
+          const { error: utErr } = await supabase.from('user_tools').upsert(
             {
               user_id: user.id,
               tool_id: tool.id,
@@ -428,15 +429,43 @@ export async function POST(request: Request) {
             },
             { onConflict: 'user_id,tool_id' }
           );
+          if (utErr) {
+            console.warn('[verify-password] user_tools upsert (dola_license) failed:', utErr.message);
+            await supabaseAdmin.from('user_tools').upsert(
+              {
+                user_id: user.id,
+                tool_id: tool.id,
+                is_active: true,
+              },
+              { onConflict: 'user_id,tool_id' }
+            );
+          }
 
-          const sanitizedTool = sanitizeToolForPublic(tool as unknown as Tool, {
-            session: null,
-            hasAccess: true,
-            isTrial: false,
-          });
-          const tutorialVideos = await resolveMemberTutorialVideos(tool as unknown as Tool, true, {
-            adminClient: supabaseAdmin,
-          });
+          const [sanitizedTool, tutorialVideos, dolaLicense, dolaRelease] = await Promise.all([
+            Promise.resolve(
+              sanitizeToolForPublic(tool as unknown as Tool, {
+                session: null,
+                hasAccess: true,
+                isTrial: false,
+              })
+            ),
+            resolveMemberTutorialVideos(tool as unknown as Tool, true, {
+              adminClient: supabaseAdmin,
+            }),
+            getMemberDolaLicenseInfo({
+              userId: user.id,
+              userEmail: user.email || '',
+              toolId: tool.id,
+              supabaseClient: supabaseAdmin,
+            }).catch((err) => {
+              console.warn('[verify-password] getMemberDolaLicenseInfo failed:', err?.message || err);
+              return null;
+            }),
+            getLatestDolaRelease(supabaseAdmin).catch((err) => {
+              console.warn('[verify-password] getLatestDolaRelease failed:', err?.message || err);
+              return null;
+            }),
+          ]);
 
           return NextResponse.json(
             {
@@ -444,6 +473,8 @@ export async function POST(request: Request) {
               boundToAccount: true,
               source: 'dola_license',
               licenseKey: dolaLic.license_key,
+              dolaLicense,
+              dolaRelease: dolaRelease || dolaLicense?.latestRelease || null,
               flow_url: sanitizedTool.flow_url,
               tool: sanitizedTool,
               tutorial_videos: tutorialVideos,
@@ -520,7 +551,7 @@ export async function POST(request: Request) {
           !claim.ok && claim.code === 'already_claimed' && Boolean(claim.existing_key);
 
         if (isFreshClaim || isAlreadyOwnClaim) {
-          await supabase.from('user_tools').upsert(
+          const { error: utCampErr } = await supabase.from('user_tools').upsert(
             {
               user_id: user.id,
               tool_id: tool.id,
@@ -528,15 +559,74 @@ export async function POST(request: Request) {
             },
             { onConflict: 'user_id,tool_id' }
           );
+          if (utCampErr) {
+            console.warn('[verify-password] user_tools upsert (dola_campaign) failed:', utCampErr.message);
+            await supabaseAdmin.from('user_tools').upsert(
+              {
+                user_id: user.id,
+                tool_id: tool.id,
+                is_active: true,
+              },
+              { onConflict: 'user_id,tool_id' }
+            );
+          }
 
-          const sanitizedTool = sanitizeToolForPublic(tool as unknown as Tool, {
-            session: null,
-            hasAccess: true,
-            isTrial: false,
-          });
-          const tutorialVideos = await resolveMemberTutorialVideos(tool as unknown as Tool, true, {
-            adminClient: supabaseAdmin,
-          });
+          const issuedKey = String(claim.license_key || claim.existing_key || '');
+          const [sanitizedTool, tutorialVideos, fetchedLicense, fetchedRelease] = await Promise.all([
+            Promise.resolve(
+              sanitizeToolForPublic(tool as unknown as Tool, {
+                session: null,
+                hasAccess: true,
+                isTrial: false,
+              })
+            ),
+            resolveMemberTutorialVideos(tool as unknown as Tool, true, {
+              adminClient: supabaseAdmin,
+            }),
+            getMemberDolaLicenseInfo({
+              userId: user.id,
+              userEmail: user.email || '',
+              toolId: tool.id,
+              supabaseClient: supabaseAdmin,
+            }).catch((err) => {
+              console.warn('[verify-password] getMemberDolaLicenseInfo (campaign) failed:', err?.message || err);
+              return null;
+            }),
+            getLatestDolaRelease(supabaseAdmin).catch((err) => {
+              console.warn('[verify-password] getLatestDolaRelease (campaign) failed:', err?.message || err);
+              return null;
+            }),
+          ]);
+
+          const resolvedRelease = fetchedRelease || fetchedLicense?.latestRelease || null;
+          const fallbackDays = Number(claim.duration_days ?? campRow.duration_days ?? 0) || null;
+          const dolaLicense =
+            fetchedLicense ||
+            (issuedKey
+              ? {
+                  licenseKey: issuedKey,
+                  status: 'active',
+                  plan: String(claim.plan || 'trial_7d'),
+                  planLabel: fallbackDays
+                    ? `ทดลองใช้ ${fallbackDays} วัน · รอเปิดใช้งาน`
+                    : 'VIP ตลอดชีพ',
+                  expiresAt: null,
+                  isLifetime: !fallbackDays,
+                  daysLeft: fallbackDays,
+                  hwid: '',
+                  isMachineBound: false,
+                  lastSeenAt: null,
+                  appVersion: '',
+                  aiUsage: {
+                    usageDate: new Date().toISOString().slice(0, 10),
+                    usedToday: 0,
+                    dailyLimit: 15,
+                    remainingToday: 15,
+                    tokensUsed: 0,
+                  },
+                  latestRelease: resolvedRelease,
+                }
+              : null);
 
           return NextResponse.json(
             {
@@ -545,10 +635,12 @@ export async function POST(request: Request) {
               source: 'dola_campaign',
               claimedTrial: isFreshClaim,
               reclaimedExisting: isAlreadyOwnClaim,
-              licenseKey: String(claim.license_key || claim.existing_key || ''),
+              licenseKey: issuedKey,
               durationDays: claim.duration_days ?? campRow.duration_days ?? null,
               campaignCode: campRow.campaign_code,
               message: String(claim.message || ''),
+              dolaLicense,
+              dolaRelease: resolvedRelease,
               flow_url: sanitizedTool.flow_url,
               tool: sanitizedTool,
               tutorial_videos: tutorialVideos,

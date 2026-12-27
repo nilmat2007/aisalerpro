@@ -137,7 +137,7 @@ export default function DesktopLicensePortalCard({
             </p>
           ) : (
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              หากยังไม่พบ License Key <code className="font-mono font-bold text-[var(--accent-text)]">PPD-...</code> แสดงในหน้านี้ กรุณารีเฟรชหน้าจออีกครั้ง หรือทักแชทแจ้งอีเมลให้แอดมินออกคีย์ผูกกับบัญชีของคุณได้ทันทีครับ
+              ระบบกำลังซิงก์ License Key <code className="font-mono font-bold text-[var(--accent-text)]">PPD-...</code> ของบัญชีคุณ กรุณากดปุ่มโหลดข้อมูลอีกครั้งด้านล่าง (หากยังไม่แสดงหลังรีเฟรช ค่อยแจ้งอีเมลให้แอดมินตรวจสอบครับ)
             </p>
           )}
           <div className="pt-1 flex flex-wrap gap-2.5">
@@ -150,14 +150,23 @@ export default function DesktopLicensePortalCard({
                 <span>⚙️ เปิดศูนย์จัดการคีย์ (/admin/dola-licenses)</span>
               </Link>
             ) : (
-              <a
-                href="https://m.me/100083126689322"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[44px] puppap-btn-primary px-5 py-2.5 text-xs sm:text-sm font-black inline-flex items-center gap-1.5"
-              >
-                <span>💬 แจ้งแอดมินรับ License Key</span>
-              </a>
+              <>
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="min-h-[44px] puppap-btn-primary px-5 py-2.5 text-xs sm:text-sm font-black inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>🔄 โหลดคีย์และลิงก์อีกครั้ง</span>
+                </button>
+                <a
+                  href="https://m.me/100083126689322"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[44px] puppap-btn-secondary px-4 py-2.5 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5"
+                >
+                  <span>💬 ติดต่อแอดมิน</span>
+                </a>
+              </>
             )}
             {hasTutorialVideos && (
               <a
@@ -313,15 +322,31 @@ export default function DesktopLicensePortalCard({
       {/* Download Installer CTA */}
       {downloadSection}
 
-      {/* 3-Step Quick Start + Tutorial Jump */}
-      <div className="space-y-2">
-        <div className="text-xs font-extrabold text-[var(--text-primary)]">
-          ขั้นตอนเริ่มใช้งานใน 30 วินาที:
+      {/* 4-Step Quick Start + Tutorial Jump */}
+      <div className="space-y-2.5 p-4 rounded-2xl bg-[var(--bg-deep)] border border-[var(--border-light)]">
+        <div className="text-xs sm:text-sm font-black text-[var(--text-primary)]">
+          📖 วิธีดาวน์โหลด ติดตั้ง และนำคีย์ไปวาง (ทำตาม 4 ขั้นตอนนี้ได้เลย)
         </div>
-        <ol className="text-xs text-[var(--text-secondary)] space-y-1 list-decimal list-inside leading-relaxed">
-          <li>ดาวน์โหลดและติดตั้งไฟล์ <code className="font-mono">PUP_PAP_DOLA_Setup.exe</code> บนเครื่อง Windows</li>
-          <li>เปิดไอคอน <b>PUP PAP DOLA</b> บนหน้าจอ Desktop</li>
-          <li>วาง License Key <code className="font-mono font-bold text-[var(--accent-text)]">{licenseInfo.licenseKey}</code> แล้วกดยืนยันสิทธิ์เพื่อเริ่มสร้างคลิปได้เลย</li>
+        <ol className="text-xs text-[var(--text-secondary)] space-y-2 list-decimal list-inside leading-relaxed">
+          <li>
+            กดปุ่ม <b>📋 คัดลอก License Key</b> ด้านบน (คีย์ของคุณ{' '}
+            <code className="font-mono font-bold text-[var(--accent-text)] select-all">{licenseInfo.licenseKey}</code>)
+          </li>
+          <li>
+            กดปุ่ม <b>⬇️ ดาวน์โหลด Setup (.exe)</b> ด้านบน เพื่อโหลดไฟล์ติดตั้งเวอร์ชัน{' '}
+            <b>v{release?.version || '1.0.0'}</b> (สำหรับ Windows 10/11)
+          </li>
+          <li>
+            ดับเบิลคลิกไฟล์ <code className="font-mono">PUP_PAP_DOLA_Setup_v{release?.version || '1.0.0'}.exe</code>{' '}
+            เพื่อติดตั้งลงเครื่อง (หาก Windows SmartScreen เตือน ให้กด <b>More info → Run anyway</b>)
+          </li>
+          <li>
+            เปิดไอคอน <b>PUP PAP DOLA</b> บนหน้าจอ Desktop → เลือกแท็บ <b>🔑 มี License Key</b> →{' '}
+            <b>วางคีย์ที่คัดลอกไว้</b> แล้วกดยืนยันสิทธิ์เพื่อเริ่มใช้งานได้เลย
+            {!licenseInfo.isLifetime && !licenseInfo.isMachineBound && licenseInfo.daysLeft
+              ? ` (สิทธิ์ทดลองใช้ฟรีจะเริ่มนับ ${licenseInfo.daysLeft} วันเมื่อเปิดโปรแกรมครั้งแรกครับ)`
+              : ''}
+          </li>
         </ol>
 
         <div className="pt-2 flex flex-wrap items-center gap-2.5">

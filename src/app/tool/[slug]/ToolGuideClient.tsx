@@ -74,6 +74,18 @@ export default function ToolGuideClient({
   const [unlockedTutorialVideoUrl, setUnlockedTutorialVideoUrl] = useState(initialTutorialVideoUrl);
   const [unlockedTutorialVideos, setUnlockedTutorialVideos] =
     useState<ResolvedMemberTutorialVideo[]>(initialTutorialVideos);
+  const [dolaLicense, setDolaLicense] =
+    useState<MemberDolaLicenseInfo | null>(initialDolaLicense);
+  const [dolaRelease, setDolaRelease] =
+    useState<DolaReleaseInfo | null>(initialDolaRelease);
+
+  useEffect(() => {
+    if (initialDolaLicense) setDolaLicense(initialDolaLicense);
+  }, [initialDolaLicense]);
+
+  useEffect(() => {
+    if (initialDolaRelease) setDolaRelease(initialDolaRelease);
+  }, [initialDolaRelease]);
   const [isVideoLoading, setIsVideoLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const playerContainerRef = useRef<HTMLDivElement>(null);
@@ -174,6 +186,12 @@ export default function ToolGuideClient({
 
       const data = await res.json();
       if (res.ok && data.success) {
+        if (data.dolaLicense) {
+          setDolaLicense(data.dolaLicense);
+        }
+        if (data.dolaRelease) {
+          setDolaRelease(data.dolaRelease);
+        }
         setIsUnlocked(true);
         const returnedFlowLink = getToolFlowLink(data.tool || data);
         if (returnedFlowLink) {
@@ -346,8 +364,8 @@ export default function ToolGuideClient({
         {/* Unlocked Direct Launch Card (Desktop License Portal vs Google Flow Link) */}
         {isUnlocked && isDesktopLicenseTool(tool) ? (
           <DesktopLicensePortalCard
-            licenseInfo={initialDolaLicense}
-            latestRelease={initialDolaRelease}
+            licenseInfo={dolaLicense}
+            latestRelease={dolaRelease}
             isAdminBypass={isAdminBypass}
             toolName={tool.name}
             unlockNotice={unlockNotice}

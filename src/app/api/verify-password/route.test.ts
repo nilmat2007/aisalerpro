@@ -10,6 +10,13 @@ const mockAdminRpc = vi.fn();
 const mockDolaLicenseMaybeSingle = vi.fn();
 const mockDolaLicenseUpdateEq = vi.fn();
 const mockCampaignMaybeSingle = vi.fn();
+const mockGetMemberDolaLicenseInfo = vi.fn();
+const mockGetLatestDolaRelease = vi.fn();
+
+vi.mock('@/lib/dola-license', () => ({
+  getMemberDolaLicenseInfo: (...args: any[]) => mockGetMemberDolaLicenseInfo(...args),
+  getLatestDolaRelease: (...args: any[]) => mockGetLatestDolaRelease(...args),
+}));
 
 interface RateLimitRow {
   id: string;
@@ -226,6 +233,36 @@ describe('POST /api/verify-password — Truth Table & Security Checks', () => {
     mockDolaLicenseMaybeSingle.mockResolvedValue({ data: null, error: null });
     mockDolaLicenseUpdateEq.mockResolvedValue({ data: null, error: null });
     mockCampaignMaybeSingle.mockResolvedValue({ data: null, error: null });
+    mockGetMemberDolaLicenseInfo.mockResolvedValue({
+      licenseKey: 'PPD-TRL-ABC123',
+      status: 'active',
+      plan: 'trial_7d',
+      planLabel: 'ทดลองใช้ 7 วัน · รอเปิดใช้งาน',
+      expiresAt: null,
+      isLifetime: false,
+      daysLeft: 7,
+      hwid: '',
+      isMachineBound: false,
+      lastSeenAt: null,
+      appVersion: '',
+      aiUsage: { usageDate: '2026-12-27', usedToday: 0, dailyLimit: 15, remainingToday: 15, tokensUsed: 0 },
+      latestRelease: {
+        version: '1.0.0',
+        downloadUrl: 'https://github.com/nilmat2007/pup-pap-dola/releases/download/v1.0.0/PUP_PAP_DOLA_Setup_v1.0.0.exe',
+        changelog: '',
+        sha256: 'abd00424',
+        forceUpdate: true,
+        publishedAt: null,
+      },
+    });
+    mockGetLatestDolaRelease.mockResolvedValue({
+      version: '1.0.0',
+      downloadUrl: 'https://github.com/nilmat2007/pup-pap-dola/releases/download/v1.0.0/PUP_PAP_DOLA_Setup_v1.0.0.exe',
+      changelog: '',
+      sha256: 'abd00424',
+      forceUpdate: true,
+      publishedAt: null,
+    });
   });
 
   test('Row 1: activated | user = null | tool.is_active = true → 401 "ต้องล็อกอิน" (no flow_url)', async () => {
@@ -691,6 +728,8 @@ describe('POST /api/verify-password — Truth Table & Security Checks', () => {
     expect(json.success).toBe(true);
     expect(json.claimedTrial).toBe(true);
     expect(json.licenseKey).toBe('PPD-TRL-ABC123');
+    expect(json.dolaLicense.licenseKey).toBe('PPD-TRL-ABC123');
+    expect(json.dolaRelease.downloadUrl).toContain('PUP_PAP_DOLA_Setup_v1.0.0.exe');
     expect(mockAdminRpc).toHaveBeenCalledWith('claim_pup_pap_campaign_web', {
       p_code: 'FREE7D',
       p_user_id: 'u-trial',
