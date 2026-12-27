@@ -6,6 +6,10 @@ const mockLicenseMaybeSingle = vi.fn();
 const mockUserToolsUpsert = vi.fn();
 const mockLicenseUpdateEqStatus = vi.fn();
 const mockRpc = vi.fn();
+const mockAdminRpc = vi.fn();
+const mockDolaLicenseMaybeSingle = vi.fn();
+const mockDolaLicenseUpdateEq = vi.fn();
+const mockCampaignMaybeSingle = vi.fn();
 
 interface RateLimitRow {
   id: string;
@@ -20,6 +24,7 @@ let mockRateLimitInsertError: { message: string } | null = null;
 
 vi.mock('@/lib/supabase/admin', () => ({
   supabaseAdmin: {
+    rpc: (...args: any[]) => mockAdminRpc(...args),
     storage: {
       from: () => ({
         createSignedUrls: vi.fn(async (paths: string[]) => ({
@@ -86,6 +91,27 @@ vi.mock('@/lib/supabase/admin', () => ({
           },
         };
       }
+      if (table === 'pup_pap_licenses') {
+        return {
+          select: () => ({
+            ilike: (_col: string, val: string) => ({
+              maybeSingle: () => mockDolaLicenseMaybeSingle(val),
+            }),
+          }),
+          update: (payload: Record<string, unknown>) => ({
+            eq: (_col: string, id: string) => mockDolaLicenseUpdateEq(id, payload),
+          }),
+        };
+      }
+      if (table === 'pup_pap_campaigns') {
+        return {
+          select: () => ({
+            ilike: (_col: string, val: string) => ({
+              maybeSingle: () => mockCampaignMaybeSingle(val),
+            }),
+          }),
+        };
+      }
       return {};
     },
   },
@@ -124,6 +150,27 @@ vi.mock('@/lib/supabase/server', () => ({
       if (table === 'user_tools') {
         return {
           upsert: mockUserToolsUpsert,
+        };
+      }
+      if (table === 'pup_pap_licenses') {
+        return {
+          select: () => ({
+            ilike: (_col: string, val: string) => ({
+              maybeSingle: () => mockDolaLicenseMaybeSingle(val),
+            }),
+          }),
+          update: (payload: Record<string, unknown>) => ({
+            eq: (_col: string, id: string) => mockDolaLicenseUpdateEq(id, payload),
+          }),
+        };
+      }
+      if (table === 'pup_pap_campaigns') {
+        return {
+          select: () => ({
+            ilike: (_col: string, val: string) => ({
+              maybeSingle: () => mockCampaignMaybeSingle(val),
+            }),
+          }),
         };
       }
       return {};
@@ -175,6 +222,10 @@ describe('POST /api/verify-password — Truth Table & Security Checks', () => {
     mockUserToolsUpsert.mockResolvedValue({ data: null, error: null });
     mockLicenseUpdateEqStatus.mockResolvedValue({ data: null, error: null });
     mockRpc.mockResolvedValue({ data: { success: true }, error: null });
+    mockAdminRpc.mockResolvedValue({ data: null, error: null });
+    mockDolaLicenseMaybeSingle.mockResolvedValue({ data: null, error: null });
+    mockDolaLicenseUpdateEq.mockResolvedValue({ data: null, error: null });
+    mockCampaignMaybeSingle.mockResolvedValue({ data: null, error: null });
   });
 
   test('Row 1: activated | user = null | tool.is_active = true → 401 "ต้องล็อกอิน" (no flow_url)', async () => {
@@ -483,5 +534,204 @@ describe('POST /api/verify-password — Truth Table & Security Checks', () => {
     const badJson = await badRes.json();
     expect(badRes.status).toBe(401);
     expect(badJson).not.toHaveProperty('tutorial_videos');
+  });
+
+  // === PUP PAP DOLA Desktop License & Campaign Code Tests ===
+  const DOLA_TOOL = {
+    ...ACTIVE_TOOL,
+    id: 'tool-dola',
+    name: 'PUP PAP DOLA',
+    slug: 'puppap-dola',
+    features: { delivery_type: 'desktop_license' },
+  };
+
+  test('DOLA PPD key requires Google login (401 when guest)', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: null } });
+    mockToolSingle.mockResolvedValue({ data: DOLA_TOOL, error: null });
+    mockLicenseMaybeSingle.mockResolvedValue({ data: null, error: null });
+    mockDolaLicenseMaybeSingle.mockResolvedValue({
+      data: {
+        id: 'dlic-1',
+        license_key: 'PPD-AAAA-BBBB-CCCC',
+        status: 'active',
+        plan: 'lifetime',
+        duration_days: null,
+        expires_at: null,
+        user_id: null,
+        user_email: '',
+        contact_line: '',
+        note: '',
+      },
+      error: null,
+    });
+
+    const res = await POST(makeRequest({ toolId: 'tool-dola', password: 'PPD-AAAA-BBBB-CCCC' }, '10.1.0.1'));
+    const json = await res.json();
+    expect(res.status).toBe(401);
+    expect(json.error).toContain('เข้าสู่ระบบด้วย Google');
+  });
+
+  test('DOLA PPD key owned by another email is blocked (403)', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'u-2', email: 'other@example.com' } } });
+    mockToolSingle.mockResolvedValue({ data: DOLA_TOOL, error: null });
+    mockLicenseMaybeSingle.mockResolvedValue({ data: null, error: null });
+    mockDolaLicenseMaybeSingle.mockResolvedValue({
+      data: {
+        id: 'dlic-2',
+        license_key: 'PPD-OWN1-OWN2-OWN3',
+        status: 'active',
+        plan: 'lifetime',
+        duration_days: null,
+        expires_at: null,
+        user_id: 'u-1',
+        user_email: 'owner@example.com',
+        contact_line: 'owner@example.com',
+        note: '',
+      },
+      error: null,
+    });
+
+    const res = await POST(makeRequest({ toolId: 'tool-dola', password: 'PPD-OWN1-OWN2-OWN3' }, '10.1.0.2'));
+    const json = await res.json();
+    expect(res.status).toBe(403);
+    expect(json.error).toContain('อีเมลอื่น');
+  });
+
+  test('DOLA unbound PPD key binds to authenticated user (200)', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'u-buyer', email: 'buyer@example.com' } } });
+    mockToolSingle.mockResolvedValue({ data: DOLA_TOOL, error: null });
+    mockLicenseMaybeSingle.mockResolvedValue({ data: null, error: null });
+    mockDolaLicenseMaybeSingle.mockResolvedValue({
+      data: {
+        id: 'dlic-3',
+        license_key: 'PPD-NEW1-NEW2-NEW3',
+        status: 'active',
+        plan: 'lifetime',
+        duration_days: null,
+        expires_at: null,
+        user_id: null,
+        user_email: '',
+        contact_line: '',
+        note: '',
+      },
+      error: null,
+    });
+
+    const res = await POST(makeRequest({ toolId: 'tool-dola', password: 'ppd-new1-new2-new3' }, '10.1.0.3'));
+    const json = await res.json();
+    expect(res.status).toBe(200);
+    expect(json.success).toBe(true);
+    expect(json.source).toBe('dola_license');
+    expect(mockDolaLicenseUpdateEq).toHaveBeenCalledWith(
+      'dlic-3',
+      expect.objectContaining({ user_id: 'u-buyer', user_email: 'buyer@example.com' })
+    );
+    expect(mockUserToolsUpsert).toHaveBeenCalled();
+  });
+
+  test('DOLA campaign code FREE7D requires Google login (401)', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: null } });
+    mockToolSingle.mockResolvedValue({ data: DOLA_TOOL, error: null });
+    mockLicenseMaybeSingle.mockResolvedValue({ data: null, error: null });
+    mockCampaignMaybeSingle.mockResolvedValue({
+      data: {
+        id: 'camp-1',
+        campaign_code: 'FREE7D',
+        title: 'ทดลองใช้ฟรี 7 วัน',
+        duration_days: 7,
+        active: true,
+        ends_at: null,
+        max_slots: 50,
+        used_slots: 1,
+      },
+      error: null,
+    });
+
+    const res = await POST(makeRequest({ toolId: 'tool-dola', password: 'FREE7D' }, '10.1.0.4'));
+    const json = await res.json();
+    expect(res.status).toBe(401);
+    expect(json.requireLogin).toBe(true);
+    expect(mockAdminRpc).not.toHaveBeenCalled();
+  });
+
+  test('DOLA campaign code FREE7D claims pending trial key via service_role RPC (200)', async () => {
+    mockGetUser.mockResolvedValue({
+      data: { user: { id: 'u-trial', email: 'trial@example.com', user_metadata: { full_name: 'Tester' } } },
+    });
+    mockToolSingle.mockResolvedValue({ data: DOLA_TOOL, error: null });
+    mockLicenseMaybeSingle.mockResolvedValue({ data: null, error: null });
+    mockCampaignMaybeSingle.mockResolvedValue({
+      data: {
+        id: 'camp-1',
+        campaign_code: 'FREE7D',
+        title: 'ทดลองใช้ฟรี 7 วัน',
+        duration_days: 7,
+        active: true,
+        ends_at: null,
+        max_slots: 50,
+        used_slots: 1,
+      },
+      error: null,
+    });
+    mockAdminRpc.mockResolvedValue({
+      data: {
+        ok: true,
+        code: 'claimed_pending',
+        license_key: 'PPD-TRL-ABC123',
+        duration_days: 7,
+        campaign_code: 'FREE7D',
+        message: 'รับสิทธิ์ทดลองใช้ฟรี 7 วันสำเร็จ!',
+      },
+      error: null,
+    });
+
+    const res = await POST(makeRequest({ toolId: 'tool-dola', password: 'free7d' }, '10.1.0.5'));
+    const json = await res.json();
+    expect(res.status).toBe(200);
+    expect(json.success).toBe(true);
+    expect(json.claimedTrial).toBe(true);
+    expect(json.licenseKey).toBe('PPD-TRL-ABC123');
+    expect(mockAdminRpc).toHaveBeenCalledWith('claim_pup_pap_campaign_web', {
+      p_code: 'FREE7D',
+      p_user_id: 'u-trial',
+      p_email: 'trial@example.com',
+      p_name: 'Tester',
+    });
+    expect(mockUserToolsUpsert).toHaveBeenCalled();
+  });
+
+  test('DOLA campaign code FREE7D returns Thai 400 when campaign_full', async () => {
+    mockGetUser.mockResolvedValue({
+      data: { user: { id: 'u-late', email: 'late@example.com' } },
+    });
+    mockToolSingle.mockResolvedValue({ data: DOLA_TOOL, error: null });
+    mockLicenseMaybeSingle.mockResolvedValue({ data: null, error: null });
+    mockCampaignMaybeSingle.mockResolvedValue({
+      data: {
+        id: 'camp-1',
+        campaign_code: 'FREE7D',
+        title: 'ทดลองใช้ฟรี 7 วัน',
+        duration_days: 7,
+        active: true,
+        ends_at: null,
+        max_slots: 50,
+        used_slots: 50,
+      },
+      error: null,
+    });
+    mockAdminRpc.mockResolvedValue({
+      data: {
+        ok: false,
+        code: 'campaign_full',
+        message: 'สิทธิ์แคมเปญนี้เต็มครบจำนวนแล้วครับ ขอบคุณที่ให้ความสนใจ!',
+      },
+      error: null,
+    });
+
+    const res = await POST(makeRequest({ toolId: 'tool-dola', password: 'FREE7D' }, '10.1.0.6'));
+    const json = await res.json();
+    expect(res.status).toBe(400);
+    expect(json.code).toBe('campaign_full');
+    expect(json.error).toContain('เต็มครบจำนวน');
   });
 });

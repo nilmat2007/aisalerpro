@@ -540,17 +540,35 @@ export async function getMemberDolaLicenseInfo(params: {
   const tokensUsed = Number(usageRow?.tokens_used || 0);
 
   const expiresAt = chosen.expires_at ? String(chosen.expires_at) : null;
-  const isLifetime = !expiresAt;
+  const durationDays =
+    typeof chosen.duration_days === 'number' && chosen.duration_days > 0
+      ? chosen.duration_days
+      : Number(chosen.duration_days || 0) > 0
+        ? Number(chosen.duration_days)
+        : null;
+  const isLifetime = !expiresAt && plan === 'lifetime' && !durationDays;
+  const isPendingActivation = !expiresAt && !isLifetime;
   const daysLeft = isLifetime
     ? null
-    : Math.max(0, Math.ceil((new Date(expiresAt).getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
+    : isPendingActivation
+      ? (durationDays ?? DOLA_PLAN_DEFAULT_DAYS[plan] ?? 7)
+      : Math.max(
+          0,
+          Math.ceil((new Date(expiresAt as string).getTime() - Date.now()) / (24 * 60 * 60 * 1000))
+        );
+  const basePlanLabel =
+    DOLA_PLAN_LABELS[plan] ||
+    (durationDays ? `ทดลองใช้ ${durationDays} วัน` : plan);
+  const planLabel = isPendingActivation
+    ? `${basePlanLabel} · รอเปิดใช้งาน`
+    : basePlanLabel;
   const hwid = String(chosen.hwid || '').trim();
 
   return {
     licenseKey: String(chosen.license_key),
     status: String(chosen.status || 'active').toLowerCase(),
     plan,
-    planLabel: DOLA_PLAN_LABELS[plan] || plan,
+    planLabel,
     expiresAt,
     isLifetime,
     daysLeft,

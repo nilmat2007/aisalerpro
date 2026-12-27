@@ -189,9 +189,13 @@ export default function ToolGuideClient({
         }
         setError('');
         setUnlockNotice(
-          data.boundToAccount
-            ? `✅ ปลดล็อกสำเร็จ! ระบบได้ผูกสิทธิ์เครื่องมือนี้เข้ากับอีเมล ${userEmail || 'ของคุณ'} แบบถาวรเรียบร้อยแล้ว`
-            : '✅ ปลดล็อกเครื่องมือสำเร็จ!'
+          data.claimedTrial
+            ? `🎉 รับสิทธิ์ทดลองใช้ฟรี${data.durationDays ? ` ${data.durationDays} วัน` : ''}สำเร็จ! คีย์ส่วนตัวของคุณคือ ${data.licenseKey || ''} (เริ่มนับวันเมื่อเปิดโปรแกรมครั้งแรก)`
+            : data.reclaimedExisting
+              ? `✅ พบสิทธิ์แคมเปญ ${data.campaignCode || ''} ของอีเมลนี้แล้ว! คีย์ของคุณคือ ${data.licenseKey || ''}`
+              : data.boundToAccount
+                ? `✅ ปลดล็อกสำเร็จ! ระบบได้ผูกสิทธิ์เครื่องมือนี้เข้ากับอีเมล ${userEmail || 'ของคุณ'} แบบถาวรเรียบร้อยแล้ว`
+                : '✅ ปลดล็อกเครื่องมือสำเร็จ!'
         );
         router.refresh();
       } else {
@@ -474,13 +478,19 @@ export default function ToolGuideClient({
             {/* Section 2: Existing Customers (Login or Enter Code) */}
             <div className="space-y-3 pt-1">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
-                <span>🔑 สำหรับลูกค้าที่ซื้อแล้ว (ไม่ต้องซื้อซ้ำ)</span>
+                <span>
+                  {isDesktopLicenseTool(tool)
+                    ? '🔑 ลูกค้าที่มี License Key หรือโค้ดทดลองใช้ฟรี'
+                    : '🔑 สำหรับลูกค้าที่ซื้อแล้ว (ไม่ต้องซื้อซ้ำ)'}
+                </span>
               </div>
 
               {!loggedIn ? (
                 <div className="space-y-2.5">
                   <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                    หากคุณเคยซื้อเครื่องมือนี้แล้ว กดเข้าสู่ระบบด้วย Gmail เดิม หรือกรอกรหัสปลดล็อกด้านล่างเพื่อเปิดใช้งานได้ทันทีครับ
+                    {isDesktopLicenseTool(tool)
+                      ? 'กรุณาเข้าสู่ระบบด้วย Gmail ก่อน จากนั้นกรอก License Key (PPD-...) หรือโค้ดทดลองใช้ฟรี (เช่น FREE7D) เพื่อรับคีย์ส่วนตัวและปลดล็อกลิงก์ดาวน์โหลดโปรแกรม Windows (.exe) ครับ'
+                      : 'หากคุณเคยซื้อเครื่องมือนี้แล้ว กดเข้าสู่ระบบด้วย Gmail เดิม หรือกรอกรหัสปลดล็อกด้านล่างเพื่อเปิดใช้งานได้ทันทีครับ'}
                   </p>
                   <Link
                     href={`/login?next=/tool/${slug}`}
@@ -491,7 +501,15 @@ export default function ToolGuideClient({
                 </div>
               ) : (
                 <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-                  คุณกำลังล็อกอินด้วยอีเมล <strong className="text-[var(--text-primary)]">{userEmail}</strong> — หากคุณมีรหัสผ่านเครื่องมือเดิม หรือ License Key กรอกด้านล่างเพื่อผูกสิทธิ์เข้ากับอีเมลนี้ถาวรได้เลยครับ
+                  {isDesktopLicenseTool(tool) ? (
+                    <>
+                      คุณกำลังล็อกอินด้วยอีเมล <strong className="text-[var(--text-primary)]">{userEmail}</strong> — กรอก <strong>License Key (PPD-...)</strong> หรือ <strong>โค้ดทดลองใช้ฟรี (เช่น FREE7D)</strong> ด้านล่างเพื่อรับคีย์ส่วนตัวและปลดล็อกลิงก์ดาวน์โหลด .exe ได้ทันทีครับ
+                    </>
+                  ) : (
+                    <>
+                      คุณกำลังล็อกอินด้วยอีเมล <strong className="text-[var(--text-primary)]">{userEmail}</strong> — หากคุณมีรหัสผ่านเครื่องมือเดิม หรือ License Key กรอกด้านล่างเพื่อผูกสิทธิ์เข้ากับอีเมลนี้ถาวรได้เลยครับ
+                    </>
+                  )}
                 </p>
               )}
 
@@ -500,7 +518,11 @@ export default function ToolGuideClient({
                   type="text"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="กรอกรหัสผ่านเครื่องมือ หรือ PHM-XXXX-XXXX"
+                  placeholder={
+                    isDesktopLicenseTool(tool)
+                      ? 'กรอก PPD-XXXX-XXXX หรือโค้ดทดลองฟรี (เช่น FREE7D)'
+                      : 'กรอกรหัสผ่านเครื่องมือ หรือ PHM-XXXX-XXXX'
+                  }
                   className="flex-1 bg-[var(--bg-deep)] border border-[var(--border)] rounded-xl px-3.5 py-2.5 text-center sm:text-left text-[var(--text-primary)] text-sm font-mono focus:outline-none focus:border-[var(--accent)]"
                 />
                 <button

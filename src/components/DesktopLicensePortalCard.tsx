@@ -273,6 +273,9 @@ export default function DesktopLicensePortalCard({
               </div>
               <p className="text-[11px] text-[var(--text-secondary)]">
                 กรอกคีย์ในโปรแกรมเพื่อผูกสิทธิ์กับคอมพิวเตอร์ของคุณโดยอัตโนมัติ
+                {!licenseInfo.isLifetime && licenseInfo.daysLeft
+                  ? ` (เริ่มนับ ${licenseInfo.daysLeft} วันเมื่อเปิดโปรแกรมครั้งแรก)`
+                  : ''}
               </p>
             </>
           )}

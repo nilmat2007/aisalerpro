@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { sanitizeToolForPublic, type Tool } from '@/lib/sanitize-tool';
 import { resolveMemberTutorialVideos } from '@/lib/member-tutorial-videos';
+import { isDesktopLicenseTool } from '@/lib/dola-product';
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_ATTEMPTS = 5;
@@ -321,6 +322,252 @@ export async function POST(request: Request) {
             tutorial_videos: tutorialVideos,
           },
           { status: 200 }
+        );
+      }
+    }
+
+    // 1b. Desktop License App (PUP PAP DOLA): check `pup_pap_licenses` (PPD-...) & `pup_pap_campaigns` (e.g. FREE7D)
+    if (isDesktopLicenseTool(tool as unknown as Tool)) {
+      const looksLikeDolaKey = /^PPD-[A-Z0-9-]+$/.test(normalizedKey);
+      if (looksLikeDolaKey) {
+        const { data: dolaLic } = await supabaseAdmin
+          .from('pup_pap_licenses')
+          .select('id, license_key, status, plan, duration_days, expires_at, user_id, user_email, contact_line, note')
+          .ilike('license_key', normalizedKey)
+          .maybeSingle();
+
+        if (dolaLic) {
+          if (!tool.is_active || tool.is_coming_soon) {
+            logFailedAttempt(ip, 'tool_disabled', { toolId: tool.id });
+            return NextResponse.json(
+              { success: false, error: 'เครื่องมือนี้ปิดปรับปรุงชั่วคราว' },
+              { status: 403 }
+            );
+          }
+
+          if (!user) {
+            logFailedAttempt(ip, 'unauthenticated_dola_key', { keyId: dolaLic.id });
+            return NextResponse.json(
+              {
+                success: false,
+                error: 'กรุณาเข้าสู่ระบบด้วย Google ก่อนผูก License Key ครับ',
+              },
+              { status: 401 }
+            );
+          }
+
+          if (String(dolaLic.status || '').toLowerCase() !== 'active') {
+            logFailedAttempt(ip, 'dola_key_banned', { keyId: dolaLic.id });
+            return NextResponse.json(
+              { success: false, error: 'License Key นี้ถูกระงับการใช้งานแล้ว กรุณาติดต่อแอดมิน' },
+              { status: 403 }
+            );
+          }
+
+          if (dolaLic.expires_at && new Date(dolaLic.expires_at).getTime() < Date.now()) {
+            logFailedAttempt(ip, 'dola_key_expired', { keyId: dolaLic.id });
+            return NextResponse.json(
+              {
+                success: false,
+                error: `License Key นี้หมดอายุแล้ว (วันหมดอายุ: ${dolaLic.expires_at})`,
+                expiredAt: dolaLic.expires_at,
+              },
+              { status: 403 }
+            );
+          }
+
+          const currentEmail = String(user.email || '').trim().toLowerCase();
+          const boundUid = String(dolaLic.user_id || '').trim();
+          const boundEmail = String(dolaLic.user_email || '').trim().toLowerCase();
+          const contactRaw = String(dolaLic.contact_line || '').trim().toLowerCase();
+          const contactEmail = contactRaw.includes('@') ? contactRaw : '';
+
+          if (
+            (boundUid && boundUid !== user.id) ||
+            (boundEmail && currentEmail && boundEmail !== currentEmail) ||
+            (!boundEmail && contactEmail && currentEmail && contactEmail !== currentEmail)
+          ) {
+            logFailedAttempt(ip, 'dola_key_not_owner', { keyId: dolaLic.id, userId: user.id });
+            return NextResponse.json(
+              { success: false, error: 'License Key นี้ถูกผูกไว้กับบัญชีอีเมลอื่นแล้วครับ' },
+              { status: 403 }
+            );
+          }
+
+          // Bind license row to this authenticated user if not yet bound
+          if (!boundUid || (!boundEmail && currentEmail)) {
+            const existingNote = String(dolaLic.note || '').trim();
+            const uidTag = `[uid:${user.id}]`;
+            const nextNote = existingNote.includes(uidTag)
+              ? existingNote
+              : [existingNote, uidTag].filter(Boolean).join(' ');
+
+            const { error: bindErr } = await supabaseAdmin
+              .from('pup_pap_licenses')
+              .update({
+                user_id: user.id,
+                user_email: currentEmail || boundEmail,
+                note: nextNote,
+              })
+              .eq('id', dolaLic.id);
+
+            if (bindErr) {
+              console.warn('[verify-password] dola license bind fallback (note only):', bindErr.message);
+              await supabaseAdmin
+                .from('pup_pap_licenses')
+                .update({ note: nextNote })
+                .eq('id', dolaLic.id);
+            }
+          }
+
+          await supabase.from('user_tools').upsert(
+            {
+              user_id: user.id,
+              tool_id: tool.id,
+              is_active: true,
+            },
+            { onConflict: 'user_id,tool_id' }
+          );
+
+          const sanitizedTool = sanitizeToolForPublic(tool as unknown as Tool, {
+            session: null,
+            hasAccess: true,
+            isTrial: false,
+          });
+          const tutorialVideos = await resolveMemberTutorialVideos(tool as unknown as Tool, true, {
+            adminClient: supabaseAdmin,
+          });
+
+          return NextResponse.json(
+            {
+              success: true,
+              boundToAccount: true,
+              source: 'dola_license',
+              licenseKey: dolaLic.license_key,
+              flow_url: sanitizedTool.flow_url,
+              tool: sanitizedTool,
+              tutorial_videos: tutorialVideos,
+            },
+            { status: 200 }
+          );
+        }
+      }
+
+      // Check campaign promo codes (e.g. FREE7D) — require Google login first!
+      const { data: campRow, error: campLookupErr } = await supabaseAdmin
+        .from('pup_pap_campaigns')
+        .select('id, campaign_code, title, duration_days, active, ends_at, max_slots, used_slots')
+        .ilike('campaign_code', normalizedKey)
+        .maybeSingle();
+
+      if (campLookupErr) {
+        console.warn('[verify-password] campaign lookup skipped:', campLookupErr.message);
+      }
+
+      if (campRow) {
+        if (!tool.is_active || tool.is_coming_soon) {
+          logFailedAttempt(ip, 'tool_disabled', { toolId: tool.id });
+          return NextResponse.json(
+            { success: false, error: 'เครื่องมือนี้ปิดปรับปรุงชั่วคราว' },
+            { status: 403 }
+          );
+        }
+
+        if (!user || !user.email) {
+          logFailedAttempt(ip, 'unauthenticated_campaign_code', { code: campRow.campaign_code });
+          return NextResponse.json(
+            {
+              success: false,
+              error: `กรุณาเข้าสู่ระบบด้วย Google ก่อนรับสิทธิ์โค้ดทดลองฟรี "${campRow.campaign_code}" ครับ`,
+              requireLogin: true,
+            },
+            { status: 401 }
+          );
+        }
+
+        const displayName =
+          String((user.user_metadata as any)?.full_name || (user.user_metadata as any)?.name || '')
+            .trim() || String(user.email).split('@')[0];
+
+        const { data: rpcRes, error: rpcErr } = await supabaseAdmin.rpc('claim_pup_pap_campaign_web', {
+          p_code: campRow.campaign_code,
+          p_user_id: user.id,
+          p_email: String(user.email).trim().toLowerCase(),
+          p_name: displayName,
+        });
+
+        if (rpcErr) {
+          console.error('[verify-password] claim_pup_pap_campaign_web failed:', rpcErr);
+          const msg = String(rpcErr.message || '').toLowerCase();
+          if (msg.includes('could not find the function') || msg.includes('does not exist')) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: 'ระบบรับโค้ดแคมเปญผ่านเว็บยังไม่ได้อัปเดตฐานข้อมูล กรุณาแจ้งแอดมินรัน SQL อัปเกรดครับ',
+              },
+              { status: 503 }
+            );
+          }
+          return NextResponse.json(
+            { success: false, error: 'ไม่สามารถรับสิทธิ์แคมเปญได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง' },
+            { status: 500 }
+          );
+        }
+
+        const claim = (rpcRes || {}) as Record<string, any>;
+        const isFreshClaim = Boolean(claim.ok);
+        const isAlreadyOwnClaim =
+          !claim.ok && claim.code === 'already_claimed' && Boolean(claim.existing_key);
+
+        if (isFreshClaim || isAlreadyOwnClaim) {
+          await supabase.from('user_tools').upsert(
+            {
+              user_id: user.id,
+              tool_id: tool.id,
+              is_active: true,
+            },
+            { onConflict: 'user_id,tool_id' }
+          );
+
+          const sanitizedTool = sanitizeToolForPublic(tool as unknown as Tool, {
+            session: null,
+            hasAccess: true,
+            isTrial: false,
+          });
+          const tutorialVideos = await resolveMemberTutorialVideos(tool as unknown as Tool, true, {
+            adminClient: supabaseAdmin,
+          });
+
+          return NextResponse.json(
+            {
+              success: true,
+              boundToAccount: true,
+              source: 'dola_campaign',
+              claimedTrial: isFreshClaim,
+              reclaimedExisting: isAlreadyOwnClaim,
+              licenseKey: String(claim.license_key || claim.existing_key || ''),
+              durationDays: claim.duration_days ?? campRow.duration_days ?? null,
+              campaignCode: campRow.campaign_code,
+              message: String(claim.message || ''),
+              flow_url: sanitizedTool.flow_url,
+              tool: sanitizedTool,
+              tutorial_videos: tutorialVideos,
+            },
+            { status: 200 }
+          );
+        }
+
+        logFailedAttempt(ip, 'campaign_claim_rejected', {
+          code: campRow.campaign_code,
+          reason: claim.code,
+        });
+        return NextResponse.json(
+          {
+            success: false,
+            code: claim.code || 'campaign_rejected',
+            error: String(claim.message || 'ไม่สามารถรับสิทธิ์โค้ดแคมเปญนี้ได้ครับ'),
+          },
+          { status: 400 }
         );
       }
     }
