@@ -61,6 +61,43 @@ export async function POST(request: Request) {
           { status: 400, headers: NO_STORE_HEADERS }
         );
       }
+
+      // Guard against publishing broken 404 / private GitHub Releases links to customers
+      const hostLow = parsed.hostname.toLowerCase();
+      const isPrivateOrLocal =
+        hostLow === 'localhost' ||
+        hostLow === '127.0.0.1' ||
+        hostLow === '0.0.0.0' ||
+        hostLow.startsWith('10.') ||
+        hostLow.startsWith('192.168.') ||
+        hostLow.startsWith('169.254.') ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(hostLow) ||
+        hostLow.endsWith('.local');
+
+      if (!isPrivateOrLocal && !body?.skipReachabilityCheck) {
+        try {
+          const headRes = await fetch(downloadUrl, {
+            method: 'HEAD',
+            redirect: 'manual',
+            signal: AbortSignal.timeout(6000),
+            headers: { 'User-Agent': 'PUP-PAP-DOLA-Release-Check/1.0' },
+          });
+          if (headRes.status === 404 || headRes.status === 401 || headRes.status === 403) {
+            const isGithub = hostLow === 'github.com' || hostLow.endsWith('.github.com');
+            return NextResponse.json(
+              {
+                error: isGithub
+                  ? `ลิงก์ GitHub นี้เข้าถึงแบบสาธารณะไม่ได้ (HTTP ${headRes.status}) — สาเหตุที่พบบ่อยคือ Repo เป็น Private หรือยังไม่ได้อัปโหลดไฟล์ .exe! กรุณาใช้ Public Repo แยกเฉพาะ Releases (เช่น pup-pap-dola-releases) เพื่อป้องกันซอร์สโค้ดหลุดครับ`
+                  : `ลิงก์ดาวน์โหลดเข้าถึงแบบสาธารณะไม่ได้ (HTTP ${headRes.status}) กรุณาตรวจสอบสิทธิ์แชร์หรือลิงก์อีกครั้ง`,
+                reachabilityStatus: headRes.status,
+              },
+              { status: 400, headers: NO_STORE_HEADERS }
+            );
+          }
+        } catch (reachErr: any) {
+          console.warn('[admin/dola-releases] HEAD check skipped:', reachErr?.message || reachErr);
+        }
+      }
     }
 
     if (sha256 && !/^[0-9a-f]{64}$/.test(sha256)) {
@@ -70,11 +107,15 @@ export async function POST(request: Request) {
       );
     }
 
-    // Ensure changelog includes SHA256 marker so even older schema / license_manager.py regex picks it up
-    const changelogWithSha =
-      sha256 && !changelogRaw.toLowerCase().includes(sha256)
-        ? `${changelogRaw ? `${changelogRaw}\n` : ''}SHA256: ${sha256}`
-        : changelogRaw;
+    // Deduplicate existing SHA256 marker lines before appending the single authoritative SHA256
+    const cleanedChangelog = changelogRaw
+      .split(/\r?\n/)
+      .filter((ln) => !/^\s*sha256[:\s`]+[0-9a-f]{64}\s*$/i.test(ln.trim()))
+      .join('\n')
+      .trim();
+    const changelogWithSha = sha256
+      ? `${cleanedChangelog ? `${cleanedChangelog}\n` : ''}SHA256: ${sha256}`
+      : cleanedChangelog;
 
     const nowIso = new Date().toISOString();
     const extendedPayload = {
