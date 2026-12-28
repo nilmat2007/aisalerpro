@@ -20,6 +20,19 @@ const PLAYBACK_RATES = [1, 1.25, 1.5] as const;
 type PlaybackRate = (typeof PLAYBACK_RATES)[number];
 
 const TOOL_DEMO_WALKTHROUGHS: Record<string, ToolDemoWalkthroughConfig> = {
+  'puppap-dola': {
+    slug: 'puppap-dola',
+    videoUrl:
+      'https://guhdweujxgsbflkvgryb.supabase.co/storage/v1/object/public/tool-images/walkthroughs/puppap-dola-install-guide-1080p.mp4',
+    posterUrl:
+      'https://guhdweujxgsbflkvgryb.supabase.co/storage/v1/object/public/tool-images/walkthroughs/puppap-dola-install-guide-poster.jpg',
+    durationLabel: '1:25 นาที · Full HD 1080p',
+    badgeText: 'วิดีโอแนะนำวิธีติดตั้งครบทุกขั้นตอน',
+    headline: 'ดูวิธีดาวน์โหลด ติดตั้ง และนำคีย์ไปวางใน 1 นาที',
+    subheadline:
+      'พาทำทีละขั้นตอนตั้งแต่รับ License Key, ดาวน์โหลด Setup (.exe), ข้ามหน้าต่าง SmartScreen ไปจนถึงเปิดโปรแกรมใช้งานครั้งแรกบน Windows 10/11',
+    scrollHintText: 'ดูวิธีติดตั้งจบแล้ว? ล็อกอินด้านล่างเพื่อรับคีย์และโหลดโปรแกรมได้เลย',
+  },
   'puppap-drama': {
     slug: 'puppap-drama',
     videoUrl:

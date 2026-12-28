@@ -14,6 +14,11 @@ interface DesktopLicensePortalCardProps {
   tutorialVideoCount?: number;
 }
 
+const DOLA_INSTALL_GUIDE_VIDEO_URL =
+  'https://guhdweujxgsbflkvgryb.supabase.co/storage/v1/object/public/tool-images/walkthroughs/puppap-dola-install-guide-1080p.mp4';
+const DOLA_INSTALL_GUIDE_POSTER_URL =
+  'https://guhdweujxgsbflkvgryb.supabase.co/storage/v1/object/public/tool-images/walkthroughs/puppap-dola-install-guide-poster.jpg';
+
 export default function DesktopLicensePortalCard({
   licenseInfo,
   latestRelease = null,
@@ -348,6 +353,27 @@ export default function DesktopLicensePortalCard({
               : ''}
           </li>
         </ol>
+
+        {/* Inline Full HD Install Guide Video right inside the 4-step box */}
+        <div className="pt-2 space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs font-extrabold text-[var(--text-primary)]">
+            <span>🎬 วิดีโอแนะนำวิธีติดตั้งและวางคีย์ (ดูจบใน 1:25 นาที)</span>
+            <span className="text-[11px] font-semibold text-[var(--text-muted)] shrink-0">Full HD 1080p</span>
+          </div>
+          <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-[var(--border-light)] bg-black shadow-sm">
+            <video
+              controls
+              playsInline
+              preload="metadata"
+              poster={DOLA_INSTALL_GUIDE_POSTER_URL}
+              src={DOLA_INSTALL_GUIDE_VIDEO_URL}
+              data-testid="dola-install-guide-video"
+              className="w-full h-full object-contain"
+            >
+              เบราว์เซอร์ของคุณไม่รองรับการเล่นวิดีโอ HTML5
+            </video>
+          </div>
+        </div>
 
         <div className="pt-2 flex flex-wrap items-center gap-2.5">
           {hasTutorialVideos && (

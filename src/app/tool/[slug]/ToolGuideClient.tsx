@@ -337,8 +337,8 @@ export default function ToolGuideClient({
           })()}
         </div>
 
-        {/* 🎥 Pre-Purchase Usage Walkthrough Video (puppap-drama) */}
-        {hasToolDemoWalkthrough(slug) && (
+        {/* 🎥 Pre-Purchase Walkthrough Video (puppap-drama & locked puppap-dola install guide) */}
+        {hasToolDemoWalkthrough(slug) && !(isUnlocked && isDesktopLicenseTool(tool)) && (
           <div className="mt-7 w-full">
             <ToolDemoWalkthroughVideo
               toolSlug={slug}
