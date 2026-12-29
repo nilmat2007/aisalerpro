@@ -30,6 +30,11 @@ async function verifyAdminCookie(token: string | undefined): Promise<{
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
+  // 0. Fast-path for Smart Permanent Link Relay (/r/[code]): zero auth cookie overhead
+  if (pathname.startsWith('/r/')) {
+    return NextResponse.next()
+  }
+
   // 1. Defense-in-depth for /api/admin/:path* and /api/debug-auth
   if (pathname.startsWith('/api/admin') || pathname.startsWith('/api/debug-auth')) {
     const adminToken = request.cookies.get('admin_token')?.value
